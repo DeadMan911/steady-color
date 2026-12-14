@@ -1,16 +1,19 @@
 [project]
 name = "steadycolor"
-version = "0.2.13"
+version = "0.2.14"
 description = "Input Color Space / Input Gamma assignment for DaVinci Resolve media pool, multi-vendor"
 requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
-# 6.12 = same line as the proven gimbal-stability environment (theme + GUI
-# patterns live-tested on this machine).  Owner floor decision 2026-12-08:
-# macOS 15+, Apple Silicon only, Resolve 19.1+ — see
-# reports/RESEARCH-ENV-GUI-STRATEGY-2026-12-08.md §10 and docs/version-matrix.md.
-gui = ["PySide6>=6.12,<6.13"]
+# PySide6 pinned to 6.9.3 (same as SteadyTakes stable 2.1.0, macOS 14+):
+# 6.12.x abi3 extension modules carry LC_BUILD_VERSION minos 26.0, so a
+# 6.12 build will not launch below macOS 26 even though the Qt frameworks
+# themselves are 14.4.  6.9.3 components are minos 12.0 (verified via
+# otool).  Owner floor decision 2026-12-08: macOS 15+, Apple Silicon only,
+# Resolve 19.1+ — see reports/RESEARCH-ENV-GUI-STRATEGY-2026-12-08.md §10
+# and docs/version-matrix.md.
+gui = ["PySide6==6.9.3"]
 
 [project.scripts]
 steadycolor = "steadycolor.cli:main"
@@ -50,4 +53,10 @@ check_untyped_defs = true
 
 [[tool.mypy.overrides]]
 module = "DaVinciResolveScript"
+ignore_missing_imports = true
+
+# PySide6 6.9.3 ships no py.typed marker (added in later lines), so mypy
+# would flag every Qt import as import-untyped; treat Qt as Any.
+[[tool.mypy.overrides]]
+module = "PySide6.*"
 ignore_missing_imports = true

@@ -6,6 +6,30 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
+## [0.2.14] — 2026-12-14 (STABLE)
+
+### RU
+- **Исправлена совместимость по macOS (два дефекта пола).** Сборка 0.2.13
+  прошла через окружение на Homebrew-Python (`libpython` minos 27.0);
+  кроме того, abi3-модули PySide6 6.12.x несут minos 26.0 — приложение
+  фактически не запускалось ниже macOS 26/27, хотя заявлена поддержка
+  macOS 15+. Пересобрано из venv на управляемом uv CPython 3.12
+  (minos 11.0) с PySide6 6.9.3 (как в SteadyTakes stable 2.1.0): все
+  компоненты бандла — minos ≤ 12.0 (проверено по `LC_BUILD_VERSION`),
+  заявленная поддержка macOS 15+ / Apple Silicon соблюдается
+  по-настоящему. Заменяет 0.2.13 как текущий stable-релиз.
+
+### EN
+- **Fixed macOS compatibility (two floor defects).** The 0.2.13 build
+  went through a Homebrew-Python environment (`libpython` minos 27.0);
+  additionally, PySide6 6.12.x abi3 modules carry minos 26.0 — the app
+  would not launch below macOS 26/27 despite the declared macOS 15+
+  support. Rebuilt from a venv on uv-managed CPython 3.12 (minos 11.0)
+  with PySide6 6.9.3 (as in SteadyTakes stable 2.1.0): every bundle
+  component is minos ≤ 12.0 (verified via `LC_BUILD_VERSION`), so the
+  declared macOS 15+ / Apple Silicon support now genuinely holds.
+  Supersedes 0.2.13 as the current stable release.
+
 ## [0.2.13] — 2026-12-14 (STABLE)
 
 ### RU

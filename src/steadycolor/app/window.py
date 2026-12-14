@@ -720,7 +720,7 @@ class MainWindow(QWidget):
             if self._should_offer_donate():
                 self._offer_donate()
                 return True
-        return super().eventFilter(watched, event)  # type: ignore[arg-type]
+        return super().eventFilter(watched, event)
 
     # ---- Qt ---------------------------------------------------------------
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt API
