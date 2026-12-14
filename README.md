@@ -1,6 +1,6 @@
 # SteadyColor for Resolve
 
-[![version](https://img.shields.io/badge/version-0.2.14-blue)]()
+[![version](https://img.shields.io/badge/version-0.2.15--dev-blue)]()
 [![platform](https://img.shields.io/badge/platform-macOS%2015%2B%20Apple%20Silicon-black)]()
 [![resolve](https://img.shields.io/badge/DaVinci%20Resolve-19.1%2B%20Studio-9c0)]()
 [![changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-7eaaeb)](CHANGELOG.md)
@@ -59,7 +59,7 @@ there (RU+EN).
 ## Быстрый старт (CLI)
 
 ```bash
-PY=.venv/bin/python                        # uv venv, PySide6 6.12 (см. reports/)
+PY=.venv/bin/python                        # uv-managed venv (НЕ Homebrew-python), PySide6 6.9.3 (см. docs/version-matrix.md)
 $PY -m steadycolor.cli scan /path/to/shoot        # детект без Resolve
 $PY -m steadycolor.cli scan --families sony /path/to/shoot   # только выбранные семейства
 $PY -m steadycolor.cli preview                    # dry-run по медиапулу

@@ -37,3 +37,13 @@
   устройство центра: `Publisher/docs/PUBLISHING-ARCHITECTURE.md`.
 - Секреты — вне репозитория (пути в `Publisher/CHANNELS.md`), значения никогда не в git и не в отчётах.
 - Медиа — вне репозиториев: `~/Development/Content/<project>/<source>/<YYYY-MM-DD>/`.
+
+## Сборка и пол macOS (урок 2026-12-14, отзыв 0.2.13)
+
+- Собирать только из проектного `.venv` на **uv-managed CPython** (`uv venv --python 3.12`).
+  Homebrew `python@3.12` в venv даёт `libpython` minos 27.0 — бандл не запустится ниже macOS 27.
+- PySide6 запинен `==6.9.3` (`pyproject.toml`): abi3-модули 6.12.x несут minos 26.0 (фреймворки
+  Qt 14.4 — не ориентир). Не повышать пин без инвентаризации minos готового бандла.
+- Перед релизом: инвентаризация `LC_BUILD_VERSION` minos всех Mach-O в `.app`
+  (`otool -l`/`vtool`) — максимум ≤ заявленного пола macOS 15+. Метод и грабли —
+  `docs/version-matrix.md` §5 (проба 7), skill `release-app-audit`.

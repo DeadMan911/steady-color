@@ -114,7 +114,7 @@ GUI — offscreen self-test (pyside6-gui-selftest); билды — check_portabi
 | `app/workers.py` | QThread-обёртка: все вызовы Resolve — вне UI-потока |
 | `app/service.py` | scan/write через общий `plan` + `pool_write` (один код-путь с CLI) |
 | `app/main.py` | entry point `steadycolor-gui` (`python -m steadycolor.app`) |
-| `compat.py` | версионный гейт: macOS 14.4+ / Python 3.10–3.15 / PySide6 6.12.x / Resolve 19.1+; предупреждения в статус-баре |
+| `compat.py` | версионный гейт: macOS 12.0+ (факт. пол бандла; заявленный floor 15+) / Python 3.12–3.13 / PySide6 6.9.x / Resolve 19.1+; предупреждения в статус-баре |
 
 Проверка: offscreen-тесты проходят путь scan → dry-run → apply (mode-switch +
 ledger) → undo на фейковом пуле; реальные скриншоты окна —

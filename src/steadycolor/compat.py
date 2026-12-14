@@ -2,9 +2,12 @@
 
 The GUI is built only on versions proven on this machine:
 
-* macOS 14.4+ (PySide6/Qt 6.12 floor; owner floor is macOS 15+)
-* Python 3.10-3.15 (PySide6 6.12 ``Requires-Python <3.16,>=3.10``)
-* PySide6 6.12.x (same line live-tested in gimbal-stability)
+* macOS 12.0+ (PySide6/Qt 6.9.3 bundle floor by minos inventory; owner
+  declared floor is macOS 15+ — the bundle satisfies it with margin)
+* Python 3.12-3.13 (project floor ``requires-python>=3.12``; PySide6 6.9.3
+  wheel ``Requires-Python <3.14,>=3.9``)
+* PySide6 6.9.x pinned (6.12.x abi3 modules carry minos 26.0, see
+  docs/version-matrix.md probe 7; 6.9.3 components are minos 12.0)
 * DaVinci Resolve 19.1+ (owner floor; 21.x is what the live protocol proves)
 
 ``check_environment`` never raises: it returns human-readable warnings that the
@@ -30,10 +33,10 @@ __all__ = [
     "parse_version",
 ]
 
-MIN_MACOS: Final[tuple[int, int]] = (14, 4)
-MIN_PYTHON: Final[tuple[int, int]] = (3, 10)
-MAX_PYTHON: Final[tuple[int, int]] = (3, 16)  # exclusive
-REQUIRED_PYSIDE: Final[tuple[int, int]] = (6, 12)
+MIN_MACOS: Final[tuple[int, int]] = (12, 0)
+MIN_PYTHON: Final[tuple[int, int]] = (3, 12)
+MAX_PYTHON: Final[tuple[int, int]] = (3, 14)  # exclusive
+REQUIRED_PYSIDE: Final[tuple[int, int]] = (6, 9)
 MIN_RESOLVE: Final[tuple[int, int]] = (19, 1)
 
 _RESOLVE_PLIST: Final[Path] = Path("/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Info.plist")
@@ -92,8 +95,9 @@ def check_environment(
         macos = parse_version(macos_version or platform.mac_ver()[0])
         if macos and not _at_least(macos, MIN_MACOS):
             warnings.append(
-                f"macOS {macos_version or platform.mac_ver()[0]}: PySide6/Qt 6.12 "
-                f"требует macOS {MIN_MACOS[0]}.{MIN_MACOS[1]}+"
+                f"macOS {macos_version or platform.mac_ver()[0]}: PySide6/Qt "
+                f"{REQUIRED_PYSIDE[0]}.{REQUIRED_PYSIDE[1]} требует macOS "
+                f"{MIN_MACOS[0]}.{MIN_MACOS[1]}+"
             )
 
     pyside = parse_version(pyside6_version) if pyside6_version else parse_version(_installed_pyside() or "")
