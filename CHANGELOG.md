@@ -6,7 +6,7 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
-## [0.2.13-dev] — 2026-12-14
+## [0.2.13] — 2026-12-14 (STABLE)
 
 ### RU
 - **S-Cinetone и стандартный Rec.709 → явная пара Rec.709** (по указанию
