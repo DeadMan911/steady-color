@@ -6,7 +6,7 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
-## [0.2.15-dev] — 2026-12-14 (в разработке, не собиралась)
+## [0.2.15] — 2026-12-14 (STABLE)
 
 ### RU
 - **Гейт совместимости (`compat.py`) приведён к пину PySide6 6.9.3:**
@@ -15,7 +15,7 @@ versions match GitHub releases (tags). Every release updates this file.
   Функционально — только тексты предупреждений в статус-баре;
   маппинг/запись не затронуты. ⚠️ В опубликованной 0.2.14 зашиты старые
   константы (6.12/14.4): на PySide6 6.9.3 статус-бар может показывать ложное
-  предупреждение о несовпадении линии — исправлено здесь, нужна пересборка.
+  предупреждение о несовпадении линии — исправлено здесь; выпущено как стабильная 0.2.15, проверено владельцем 2026-12-14 — ложного предупреждения нет.
 
 ### EN
 - **Compatibility gate (`compat.py`) aligned to the PySide6 6.9.3 pin:**
@@ -23,7 +23,7 @@ versions match GitHub releases (tags). Every release updates this file.
   minos), Python range 3.12–3.13 (`Requires-Python <3.14`). Warnings-only
   change; mapping/writes untouched. ⚠️ Published 0.2.14 embeds the old
   constants (6.12/14.4): on PySide6 6.9.3 the status bar may show a spurious
-  line-mismatch warning — fixed here, needs a rebuild.
+  line-mismatch warning — fixed here; shipped as stable 0.2.15, owner-verified 2026-12-14 — no spurious warning.
 
 ## [0.2.14] — 2026-12-14 (STABLE)
 
