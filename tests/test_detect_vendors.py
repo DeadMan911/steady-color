@@ -11,6 +11,7 @@ from pathlib import Path
 
 from steadycolor.detect import detect
 from steadycolor.detect.bmd import BmdRawDetector
+from steadycolor.detect.canon import CanonDetector
 from steadycolor.detect.colr import ColrDetector
 from steadycolor.detect.dji import DjiDetector
 from steadycolor.detect.panasonic import PanasonicP2Detector
@@ -332,20 +333,21 @@ def test_colr_standard_rec709_is_detected_and_left_alone(tmp_path: Path) -> None
     assert res.target is None and "стандартный" in (res.skip_reason or "")
 
 
-def test_colr_bt2020_hlg_skips_with_explicit_reason(tmp_path: Path) -> None:
+def test_colr_bt2020_hlg_maps_to_hlg_preset(tmp_path: Path) -> None:
     path = tmp_path / "iphone.mov"
     path.write_bytes(_mov(_box(b"colr", b"nclx" + struct.pack(">HHH", 9, 18, 0) + b"\x01")))
     det = ColrDetector().detect(path)
     assert (det.gamma, det.primaries) == ("hlg", "bt2020")
+    # Combined preset live-probed 2026-12-14 (docs/version-matrix.md §5.1).
     res = map_detection(det)
-    assert res.target is None and "HLG" in (res.skip_reason or "")
+    assert res.target == "Rec.2100 HLG" and res.skip_reason is None
 
 
-def test_colr_pq_skips_unverified(tmp_path: Path) -> None:
+def test_colr_pq_maps_to_st2084_preset(tmp_path: Path) -> None:
     path = tmp_path / "pq.mov"
     path.write_bytes(_mov(_box(b"colr", b"nclx" + struct.pack(">HHH", 9, 16, 0) + b"\x01")))
     res = map_detection(ColrDetector().detect(path))
-    assert res.target is None and "colr/CICP" in (res.skip_reason or "")
+    assert res.target == "Rec.2100 ST2084" and res.skip_reason is None
 
 
 def test_mov_without_colr_is_ignored(tmp_path: Path) -> None:
@@ -437,3 +439,65 @@ def test_vendor_detection_wins_over_generic_colr(tmp_path: Path) -> None:
     assert (det.vendor, det.gamma, det.primaries) == ("DJI", "d-log", "d-gamut"), (
         "generic colr must not mask proven vendor detections"
     )
+
+
+# ---- Canon (uuid/CNOP) -------------------------------------------------------
+# Byte layout mirrors live EOS R5 Mark II / C80 XF-HEVC files probed
+# 2026-12-14: moov > uuid (Canon usertype) > CNOP > CNLG/CNLC [enabled, enum].
+
+_CANON_USERTYPE = bytes.fromhex("85c0b687820f11e08111f4ce462b6a48")
+
+
+def _canon_mp4(tmp_path: Path, cnl: tuple[int, int], cnlc: tuple[int, int] | None = (1, 1)) -> Path:
+    def pair(values: tuple[int, int]) -> bytes:
+        return struct.pack(">II", *values)
+
+    cnop_children = _box(b"CNLG", pair(cnl))
+    if cnlc is not None:
+        cnop_children += _box(b"CNLC", pair(cnlc))
+    cnop = _box(b"CNOP", cnop_children)
+    uuid = _box(b"uuid", _CANON_USERTYPE + cnop)
+    path = tmp_path / "canon.mp4"
+    path.write_bytes(_box(b"ftyp", b"mp42") + _box(b"moov", uuid) + _box(b"mdat", b"\x00" * 8))
+    return path
+
+
+def test_canon_log2_detected(tmp_path: Path) -> None:
+    det = CanonDetector().detect(_canon_mp4(tmp_path, (1, 2)))
+    assert (det.vendor, det.gamma, det.primaries, det.source) == (
+        "Canon",
+        "canon-log2",
+        "canon-cinema-gamut",
+        "cnop",
+    )
+    assert map_detection(det).target == "Canon Cinema Gamut/Canon Log 2"
+
+
+def test_canon_log3_detected(tmp_path: Path) -> None:
+    det = CanonDetector().detect(_canon_mp4(tmp_path, (1, 3)))
+    assert det.gamma == "canon-log3"
+    assert map_detection(det).target == "Canon Cinema Gamut/Canon Log 3"
+
+
+def test_canon_log_off_falls_through(tmp_path: Path) -> None:
+    det = CanonDetector().detect(_canon_mp4(tmp_path, (0, 0), (0, 0)))
+    assert not det.detected
+
+
+def test_canon_unknown_cnlg_enum_not_detected(tmp_path: Path) -> None:
+    det = CanonDetector().detect(_canon_mp4(tmp_path, (1, 9)))
+    assert not det.detected
+
+
+def test_canon_log_without_cinema_gamut_is_incomplete(tmp_path: Path) -> None:
+    det = CanonDetector().detect(_canon_mp4(tmp_path, (1, 2), None))
+    assert det.gamma == "canon-log2" and det.primaries is None
+    assert "неполный" in (map_detection(det).skip_reason or "")
+
+
+def test_canon_wrong_usertype_ignored(tmp_path: Path) -> None:
+    cnop = _box(b"CNOP", _box(b"CNLG", struct.pack(">II", 1, 2)))
+    uuid = _box(b"uuid", b"\x00" * 16 + cnop)
+    path = tmp_path / "not-canon.mp4"
+    path.write_bytes(_box(b"moov", uuid))
+    assert not CanonDetector().detect(path).detected

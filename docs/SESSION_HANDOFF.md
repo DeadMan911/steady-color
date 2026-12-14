@@ -46,6 +46,15 @@ Cinelike-D→Rec.709, V2; правки D-Log M→пресет Rec.709 (Scene), �
   владельца: D-Log M → пресет `Rec.709 (Scene)` (чинит загрязнённую IG), откат
   по форме значения, журнал сливается между запусками. Отчёт:
   `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`. Сборка локальная, не опубликована.
+- **v0.2.10-dev** (2026-12-14, локально, не опубликована) — скан всего
+  `camera-test-sources`: новый детектор **Canon** (`uuid/CNOP` CNLG/CNLC,
+  R5 Mark II/C80) → пары Canon Log 2/3 (живые пробы на дублях в проекте
+  владельца, оригиналы не тронуты); HDR-пресеты `Rec.2100 HLG`/`Rec.2100 ST2084`
+  для Sony/Canon HLG/PQ (NRT/colr); точные skip-причины для S-Cinetone/Cine2/
+  Cine4 (rec709-семейство, точной пары нет) и HLG-OOTF на Rec.709. CRM/MXF —
+  gap (гамма в закрытых метаданных). Гейты: 133 теста, ruff, mypy — зелёные;
+  сборка `tools/builds/v0.2.10-dev/` (codesign/shasum/offscreen OK).
+  Живая проверка приложением на polluted Mavic 3 Pro — по-прежнему pending.
 - **Код**: ветка `main`, HEAD — цикл расширения камер + bump v0.2.9-dev (локально,
   не запушен); гейты — 122 теста, ruff check/format, mypy: зелёные.
 - **Вендоры (детект + запись)**: Sony (NRT XML), Panasonic (P2 XML), DJI (keys + djmd;

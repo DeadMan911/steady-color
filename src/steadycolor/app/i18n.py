@@ -139,8 +139,10 @@ _en: dict[str, str] = {
     # domain skip reasons / errors surfaced in the table and status bar
     "DJI D-Cinelike: ICS не подтверждён живой проверкой": "DJI D-Cinelike: ICS not verified on a live sample",
     "HLG/BT.2020: ICS для HLG не подтверждён живой проверкой": "HLG/BT.2020: HLG ICS not verified on a live sample",
-    "HLG/BT.2020: Resolve на импорте сам ставит пару Rec.2020 (Scene) + Rec.2100 HLG; запись ICS сбросит гамму в Rec.709 — выставьте пару вручную при необходимости": "HLG/BT.2020: Resolve imports the pair Rec.2020 (Scene) + Rec.2100 HLG itself; writing ICS resets gamma to Rec.709 — set the pair manually if needed",
-    "HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем": "HDR PQ from colr/CICP: ICS string not verified on a live sample — not written",
+    "Sony S-Cinetone: точной пары ICS в Resolve нет (живые пробы строк отклонены); импортёр Resolve сам ставит Rec.709 (Scene) — не пишем, настройте вручную при необходимости": "Sony S-Cinetone: Resolve has no exact ICS pair (live string probes rejected); the Resolve importer assigns Rec.709 (Scene) itself — not written, set it manually if needed",
+    "Sony Cine 2: точной пары ICS в Resolve нет (живые пробы строк отклонены); импортёр Resolve сам ставит Rec.709 (Scene) — не пишем, настройте вручную при необходимости": "Sony Cine 2: Resolve has no exact ICS pair (live string probes rejected); the Resolve importer assigns Rec.709 (Scene) itself — not written, set it manually if needed",
+    "Sony Cine 4: точной пары ICS в Resolve нет (живые пробы строк отклонены); импортёр Resolve сам ставит Rec.709 (Scene) — не пишем, настройте вручную при необходимости": "Sony Cine 4: Resolve has no exact ICS pair (live string probes rejected); the Resolve importer assigns Rec.709 (Scene) itself — not written, set it manually if needed",
+    "Sony HLG с примарисами Rec.709: combined-пресета Rec.709 + Rec.2100 HLG в Resolve нет (пресет Rec.2100 HLG форсит примарисы Rec.2020); импортёр Resolve сам ставит пару — не пишем": "Sony HLG on Rec.709 primaries: Resolve has no combined Rec.709 + Rec.2100 HLG preset (the Rec.2100 HLG preset forces Rec.2020 primaries); the Resolve importer assigns the pair itself — not written",
     "Sony Cine4: кривая не S-Log, примарисы S-Gamut3.Cine — точной пары ICS в Resolve "
     "нет (S-Log3 — чужая передаточная кривая); назначьте профиль вручную при необходимости": (
         "Sony Cine4: the curve is not S-Log and the primaries are S-Gamut3.Cine — Resolve has "

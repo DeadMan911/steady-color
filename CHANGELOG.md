@@ -6,6 +6,31 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
+## [0.2.10-dev] — 2026-12-14
+
+### RU
+- **Новый детектор Canon** (семейство Canon → READY): `uuid/CNOP` CNLG/CNLC в
+  XF MP4 (EOS R5 Mark II, C80). CNLG `[1,2]`=Canon Log 2, `[1,3]`=Canon Log 3
+  (+ CNLC Cinema Gamut) → запись пар `Canon Cinema Gamut/Canon Log 2|3`
+  (живые пробы 2026-12-14, §5.1). Log выключен → fallback на colr.
+  Canon CRM/MXF гамму не отдают — честный skip (gap задокументирован).
+- **HDR combined-пресеты**: Sony/Canon HLG и PQ из NRT/colr пишутся пресетами
+  `Rec.2100 HLG` / `Rec.2100 ST2084` (живые пробы 2026-12-14; readback в
+  отдельном режиме — `Rec.2020 (Scene)` + HDR-гамма, учтён в «уже верно»).
+- **Честные скипы с точными причинами** вместо «неизвестная пара»:
+  Sony S-Cinetone, Cine 2, Cine 4 (семейство Rec.709 — точной пары ICS в
+  Resolve нет, пробы строк отклонены) и HLG-OOTF на примарисах Rec.709
+  (combined-пресета Rec.709+HLG нет).
+
+### EN
+- **New Canon detector** (Canon family → READY): `uuid/CNOP` CNLG/CNLC in XF
+  MP4 (EOS R5 Mark II, C80) → `Canon Cinema Gamut/Canon Log 2|3` writes
+  (live-probed 2026-12-14). CRM/MXF stay honest skips.
+- **HDR combined presets**: HLG/PQ from NRT/colr now write `Rec.2100 HLG` /
+  `Rec.2100 ST2084` (live-probed; separate-mode readback normalization handled).
+- **Precise skip reasons** for Sony S-Cinetone/Cine2/Cine4 (Rec.709 family,
+  no exact Resolve pair) and HLG-OOTF on Rec.709 primaries.
+
 ## [0.2.9-dev] — 2026-12-12
 
 > Неопубликованные промежуточные сборки под номером 0.2.8-dev заменены этой

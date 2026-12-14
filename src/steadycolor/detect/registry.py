@@ -43,6 +43,8 @@ FAMILIES: Mapping[str, FamilyInfo] = {
     # detector; the Rec.2020 SDR write mapping is live-verified (see
     # docs/version-matrix.md §5.1), all other pairs skip.
     "colr": FamilyInfo("colr", "Теги контейнера", 1, FamilyStatus.READY, True),
-    "canon": FamilyInfo("canon", "Canon", 2, FamilyStatus.NEEDS_SAMPLE, False),
+    # Canon: uuid/CNOP CNLG+CNLC atoms in XF MP4 proven on live EOS R5 Mark II
+    # / C80 samples 2026-12-14 (MXF/CRM carry no decodable gamma metadata yet).
+    "canon": FamilyInfo("canon", "Canon", 1, FamilyStatus.READY, True),
     "fujifilm": FamilyInfo("fujifilm", "Fujifilm", 2, FamilyStatus.NEEDS_SAMPLE, False),
 }

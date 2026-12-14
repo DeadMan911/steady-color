@@ -20,13 +20,13 @@ def test_defaults_are_safe() -> None:
     # default; the master switch and dry-run still keep writes explicit.
     assert settings.only_empty is False
     assert settings.dry_run is True
-    assert settings.enabled_families() == frozenset({"sony", "bmd", "dji", "panasonic", "colr"})
+    assert settings.enabled_families() == frozenset({"sony", "bmd", "dji", "panasonic", "canon", "colr"})
 
 
 def test_needs_sample_family_cannot_be_enabled() -> None:
-    settings = GuiSettings(families={"canon": True, "sony": True})
-    assert settings.families["canon"] is False
-    assert "canon" not in settings.enabled_families()
+    settings = GuiSettings(families={"fujifilm": True, "sony": True})
+    assert settings.families["fujifilm"] is False
+    assert "fujifilm" not in settings.enabled_families()
     assert "sony" in settings.enabled_families()
 
 
@@ -36,7 +36,7 @@ def test_round_trip(tmp_path: Path) -> None:
         apply_enabled=True,
         only_empty=True,
         dry_run=False,
-        families={"sony": False, "canon": True},
+        families={"sony": False, "fujifilm": True},
     ).save(store)
 
     loaded = GuiSettings.load(store)
@@ -44,8 +44,8 @@ def test_round_trip(tmp_path: Path) -> None:
     assert loaded.only_empty is True
     assert loaded.dry_run is False
     assert loaded.families["sony"] is False
-    assert loaded.families["canon"] is False  # NEEDS_SAMPLE stays off
-    assert loaded.enabled_families() == frozenset({"bmd", "dji", "panasonic", "colr"})
+    assert loaded.families["fujifilm"] is False  # NEEDS_SAMPLE stays off
+    assert loaded.enabled_families() == frozenset({"bmd", "dji", "panasonic", "canon", "colr"})
 
 
 def test_language_roundtrip(tmp_path: Path) -> None:

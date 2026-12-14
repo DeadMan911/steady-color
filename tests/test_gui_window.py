@@ -172,7 +172,7 @@ def test_initial_state_is_safe(qapp: QApplication, tmp_path: Path) -> None:
     assert not _check(window, "dryRun").isEnabled()
     assert not _button(window, "applyButton").isEnabled()
     assert _button(window, "scanButton").isEnabled()
-    assert not _check(window, "family_canon").isEnabled()
+    assert _check(window, "family_canon").isEnabled()
     assert _check(window, "family_sony").isEnabled()
     assert _check(window, "family_dji").isEnabled()
     window.close()

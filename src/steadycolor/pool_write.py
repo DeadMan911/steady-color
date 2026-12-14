@@ -31,6 +31,7 @@ from . import bridge
 
 __all__ = [
     "COMBINED_PRESETS",
+    "COMBINED_READBACKS",
     "ICS_GAMMA_PROPERTY",
     "ICS_PROPERTY",
     "PROJECT_ICS",
@@ -66,7 +67,14 @@ SEPARATE_MODE_SETTING: Final[str] = "separateColorSpaceAndGamma"
 # mode restore repaired IG="DJI D-Log" -> "Rec.709" on a DJI drone sample;
 # the IG readback taken *while* still in combined mode is stale, the
 # restored separate-mode readback is the truthful one).
-COMBINED_PRESETS: Final[frozenset[str]] = frozenset({"Rec.709 (Scene)"})
+COMBINED_PRESETS: Final[frozenset[str]] = frozenset({"Rec.709 (Scene)", "Rec.2100 HLG", "Rec.2100 ST2084"})
+# Combined-preset target -> (ICS, Input Gamma) read back in a project with
+# separateColorSpaceAndGamma=1 (live-probed 2026-12-14): the HDR presets
+# normalize their ICS readback to the "Rec.2020 (Scene)" preset name.
+COMBINED_READBACKS: Final[dict[str, tuple[str, str]]] = {
+    "Rec.2100 HLG": ("Rec.2020 (Scene)", "Rec.2100 HLG"),
+    "Rec.2100 ST2084": ("Rec.2020 (Scene)", "Rec.2100 ST2084"),
+}
 
 
 def _is_combined_value(value: str) -> bool:

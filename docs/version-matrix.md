@@ -183,6 +183,10 @@ Python, macOS, PySide6 и установленный Resolve при старте
 | DJI Osmo Nano `DJI_20260207122722_0002_D.MP4` | `djmd` protobuf `color_mode` = 19 | D-Log M / D-Gamut | `Rec.709 (Scene)` | та же замена гибрида на пресет `Rec.709 (Scene)`, что и Pocket 3 |
 | BRAW Pocket 4K `A047_...braw` | `moov/meta` слейт (`viewing_gamma`, `viewing_bmdgen`) | Film Gen 5 | ICS `Broadcast Film Gen 4`, IG `Film Gen 5` | не пишем: Resolve ставит поколение из этих же тегов |
 | iPhone HDR-образец | `colr` CICP (`nclx`): primaries BT.2020, transfer Rec.709 | Rec.2020 SDR | — | `Rec.2020 (Scene)` ✅ (hybrid-запись в отдельном режиме; write accepted, readback exact) |
+| Canon EOS R5 Mark II `CR52_-_film3/film8.MP4`, C80 MP4 | `uuid/CNOP`: CNLG `[1,2]`, CNLC `[1,1]` | Canon Log 2 / Cinema Gamut | `Project` (R5); импортёр C80: пара Log 2 | `Canon Cinema Gamut/Canon Log 2` ✅ (живая проба 2026-12-14 на дублях: общий режим + восстановление → ICS пара, IG `Canon Log 2`) |
+| Canon EOS R5 Mark II `CR52_-_film4.MP4` | `uuid/CNOP`: CNLG `[1,3]` | Canon Log 3 / Cinema Gamut | `Project` | `Canon Cinema Gamut/Canon Log 3` ✅ (та же проба; строка `…/Canon Log` тоже принята, но enum-образца нет — строки в маппинге нет) |
+| HDR colr/CICP: Canon R5 `film5` (PQ), `film10` (HLG); Sony NRT HLG (`SA1_-_film6` и др.) | `colr` nclx / NRT `rec2100-hlg`, `hlg-slog3ootf` + Rec.2020 | PQ / HLG, BT.2020 | импортёр сам ставит HDR-пару | combined-пресеты `Rec.2100 ST2084` / `Rec.2100 HLG` ✅ (проба 2026-12-14 на Project-клипе: в общем режиме принять; после восстановления readback — `Rec.2020 (Scene)` + HDR-гамма. Спеллинг `Rec.2020 (Scene)` пресетом даёт только Rec.709-гамму) |
+| Sony S-Cinetone / Cine 2 / Cine 4 (примарисы Rec.709); HLG-OOTF на Rec.709 (ZV-E1 `film6`) | NRT | плёночные кривые / HLG, Rec.709 | импортёр сам ставит `Rec.709 (Scene)` (+HLG IG у ZV-E1) | точной пары нет: `S-Gamut3.Cine/Cine4`, `Rec.709/Cine4`, `Sony S-Cinetone` отклонены (`False`, пробы 2026-12-14); combined-пресет Rec.709+HLG отсутствует — честный skip с причиной |
 
 Два протокола записи ICS (живьём, Resolve 21.2.1):
 
@@ -211,17 +215,26 @@ Python, macOS, PySide6 и установленный Resolve при старте
 
 - **Принято (парные, общий режим):** `S-Gamut3.Cine/S-Log3`,
   `Panasonic V-Gamut/V-Log`, `DJI D-Gamut/D-Log`,
-  `Blackmagic Design Film Gen 5`, `Blackmagic Design Video Gen 5`.
+  `Blackmagic Design Film Gen 5`, `Blackmagic Design Video Gen 5`,
+  `Canon Cinema Gamut/Canon Log 2`, `Canon Cinema Gamut/Canon Log 3`
+  (2026-12-14; `Canon Cinema Gamut/Canon Log` принята пробой, но
+  enum-образца CNLG=1 в корпусе нет — в маппинге строки нет).
 - **Принято (голый гамут, отдельный режим):** `DJI D-Gamut` (Pocket 3,
   Osmo Nano; API принял, но с 2026-12-12 для D-Log M не используется —
   семантическая правка выше, не отказ API), `Panasonic V-Gamut`, `Rec.709`,
   `Rec.2020 (Scene)` (iPhone HDR-образец). **Принято (пресет, общий режим):**
   `Rec.709 (Scene)` — живая проба 2026-12-12 (см. выше); пара
-  `Rec.709/Rec.709` отклонена протоколом там же.
+  `Rec.709/Rec.709` отклонена протоколом там же. **Принято (пресет, общий
+  режим, 2026-12-14):** `Rec.2100 HLG`, `Rec.2100 ST2084` — readback в
+  отдельном режиме нормализуется в `Rec.2020 (Scene)` + HDR-гамма
+  (`COMBINED_READBACKS`); пресет `Rec.2020 (Scene)` сам даёт Rec.709-гамму.
 - **Принято (write-probe, без файла-образца):** `DJI D-Gamut2/D-Log2`
   (IG → `DJI D-Log2`) — детект-образец D-Log2 ожидается.
 - **Отклонено (return `False`):** `DJI D-Gamut/D-Log M`, `DJI D-Log` (как ICS),
-  `Blackmagic Design Broadcast Film Gen 5`, `Blackmagic Design Film`.
+  `Blackmagic Design Broadcast Film Gen 5`, `Blackmagic Design Film`,
+  `S-Gamut3.Cine/Cine4`, `Rec.709/Cine4`, `Sony S-Cinetone` (2026-12-14).
+  Canon CRM/MXF без CNLG/CNLC: детектор гамму не доказывает (skip) —
+  импортёр Resolve ставит Log 2 из закрытых метаданных, нами не декодированных.
   Отдельная запись `Input Gamma` всегда возвращает `False`: гамма меняется
   только парой через ICS (общий режим) или остаётся как есть (отдельный режим).
 - **Откат в «Project» невозможен:** Resolve читает значение `Project`

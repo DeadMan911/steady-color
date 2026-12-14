@@ -242,7 +242,7 @@ def test_cli_scan_families_flag(tmp_path: Path, make_sony_mp4, capsys) -> None:
 
 def test_cli_scan_families_needs_sample_warning(tmp_path: Path, make_sony_mp4, capsys) -> None:
     make_sony_mp4("a.mp4")
-    code = cli.main(["scan", "--families", "canon", str(tmp_path)])
+    code = cli.main(["scan", "--families", "fujifilm", str(tmp_path)])
     captured = capsys.readouterr()
     assert code == 0
     assert "живой образец" in captured.err
@@ -299,6 +299,42 @@ def test_dlogm_old_hybrid_state_plans_scene_fix(tmp_path: Path) -> None:
     ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
     assert len(ops) == 1 and ops[0].value == "Rec.709 (Scene)"
     assert rows[0].planned == "Rec.709 (Scene)" and rows[0].skip_reason is None
+
+
+def _hlg_detector(_path: Any) -> Detection:
+    return Detection("Sony", "hlg-slog3ootf", "rec2020", "nrt")
+
+
+def test_hlg_normalized_readback_is_already_correct(tmp_path: Path) -> None:
+    """Separate-mode readback of the HLG preset is the normalized name.
+
+    Live 2026-12-14: combined write "Rec.2100 HLG" reads back in a
+    separate-mode project as ICS "Rec.2020 (Scene)" + IG "Rec.2100 HLG" —
+    that state must count as already correct, never as a re-write.
+    """
+    sony_mp4(tmp_path / "hlg.mp4")
+    clip = MockClip("hlg.mp4", properties={ICS_PROPERTY: "Rec.2020 (Scene)", "Input Gamma": "Rec.2100 HLG"})
+    plan, rows = build_autocolor_plan(
+        {"hlg.mp4": clip},
+        {"hlg.mp4": str(tmp_path / "hlg.mp4")},
+        only_empty=False,
+        detector=_hlg_detector,
+    )
+    assert plan.ops == []
+    assert rows[0].skip_reason == "уже верно"
+
+
+def test_hlg_project_clip_plans_combined_preset(tmp_path: Path) -> None:
+    sony_mp4(tmp_path / "hlg.mp4")
+    clip = MockClip("hlg.mp4", properties={ICS_PROPERTY: "Project", "Input Gamma": "Rec.709"})
+    plan, _rows = build_autocolor_plan(
+        {"hlg.mp4": clip},
+        {"hlg.mp4": str(tmp_path / "hlg.mp4")},
+        only_empty=False,
+        detector=_hlg_detector,
+    )
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert len(ops) == 1 and ops[0].value == "Rec.2100 HLG"
 
 
 def test_dlogm_polluted_gamma_plans_combined_fix(tmp_path: Path) -> None:

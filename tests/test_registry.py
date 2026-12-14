@@ -16,12 +16,12 @@ def _box(btype: bytes, payload: bytes) -> bytes:
 
 def test_catalog_tiers_and_status() -> None:
     # Proven on live samples 2026-12-08: Sony, Blackmagic (BRAW slate), DJI,
-    # Panasonic (P2 XML).
-    for fid in ("sony", "bmd", "dji", "panasonic"):
+    # Panasonic (P2 XML).  Canon (uuid/CNOP) proven 2026-12-14.
+    for fid in ("sony", "bmd", "dji", "panasonic", "canon"):
         info = FAMILIES[fid]
         assert info.tier == 1, fid
         assert info.status is FamilyStatus.READY, fid
-    for fid in ("canon", "fujifilm"):
+    for fid in ("fujifilm",):
         info = FAMILIES[fid]
         assert info.tier == 2
         assert info.status is FamilyStatus.NEEDS_SAMPLE
@@ -39,7 +39,7 @@ def test_detect_family_enabled(make_sony_mp4) -> None:
 
 
 def test_detect_family_without_detector(make_sony_mp4) -> None:
-    det = detect(make_sony_mp4(), enabled_families=frozenset({"canon"}))
+    det = detect(make_sony_mp4(), enabled_families=frozenset({"fujifilm"}))
     assert not det.detected
     assert det.skip_reason == "поиск профиля выключен (нет активных семейств)"
 

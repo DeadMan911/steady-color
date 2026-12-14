@@ -61,6 +61,21 @@ PROFILE_TO_ICS: Final[dict[tuple[str, str], str]] = {
     # readback normalization is not live-verified yet: a re-run may replan
     # the same value (write accepted, state unchanged).
     ("cinelike-d", "bt709"): "Rec.709",
+    # Canon Log 2/3 (uuid/CNOP CNLG enum 2/3 + CNLC Cinema Gamut): pair
+    # strings live-probed 2026-12-14 — combined-mode write accepted,
+    # readback after the mode restore exact (docs/version-matrix.md §5.1).
+    # Enum 1 ("Canon Cinema Gamut/Canon Log", also accepted live) has no
+    # sample yet, so no row — it skips as an unknown pair.
+    ("canon-log2", "canon-cinema-gamut"): "Canon Cinema Gamut/Canon Log 2",
+    ("canon-log3", "canon-cinema-gamut"): "Canon Cinema Gamut/Canon Log 3",
+    # HDR combined presets (live-probed 2026-12-14 on a Project-state clip):
+    # writing "Rec.2100 HLG" / "Rec.2100 ST2084" in combined mode makes the
+    # separate-mode readback "Rec.2020 (Scene)" with the HDR Input Gamma.
+    # The "(Scene)" spelling is NOT equivalent — it pairs with Rec.709 gamma.
+    ("hlg-slog3ootf", "rec2020"): "Rec.2100 HLG",
+    ("rec2100-hlg", "rec2020"): "Rec.2100 HLG",
+    ("hlg", "bt2020"): "Rec.2100 HLG",
+    ("pq", "bt2020"): "Rec.2100 ST2084",
 }
 # Hybrid (bare-gamut) write targets: Resolve takes them only in separate mode
 # (separateColorSpaceAndGamma=1), normalizes the ICS readback to the pair name
@@ -76,11 +91,30 @@ STANDARD_GAMMAS: Final[frozenset[str]] = frozenset({"rec709", "rec-709", "bt709"
 # shows.  Never invent an ICS string: Resolve rejects unknown combinations.
 SKIP_REASONS: Final[dict[tuple[str, str], str]] = {
     ("d-cinelike", "d-gamut"): "DJI D-Cinelike: ICS не подтверждён живой проверкой",
-    ("hlg", "bt2020"): (
-        "HLG/BT.2020: Resolve на импорте сам ставит пару Rec.2020 (Scene) + Rec.2100 HLG; "
-        "запись ICS сбросит гамму в Rec.709 — выставьте пару вручную при необходимости"
+    # Sony picture-profile looks on Rec.709 primaries (owner, 2026-12-14:
+    # the Cine family is Rec.709).  Live probes 2026-12-14 reject every
+    # candidate pair string (S-Gamut3.Cine/Cine4, Rec.709/Cine4,
+    # Sony S-Cinetone) — Resolve's own importer assigns Rec.709 (Scene),
+    # which is also the wrong transfer curve, so we never write it.
+    ("s-cinetone", "rec709"): (
+        "Sony S-Cinetone: точной пары ICS в Resolve нет (живые пробы строк отклонены); "
+        "импортёр Resolve сам ставит Rec.709 (Scene) — не пишем, настройте вручную при необходимости"
     ),
-    ("pq", "bt2020"): ("HDR PQ из colr/CICP: строка ICS не подтверждена живой проверкой — не пишем"),
+    ("ex-cine2", "rec709"): (
+        "Sony Cine 2: точной пары ICS в Resolve нет (живые пробы строк отклонены); "
+        "импортёр Resolve сам ставит Rec.709 (Scene) — не пишем, настройте вручную при необходимости"
+    ),
+    ("ex-cine4", "rec709"): (
+        "Sony Cine 4: точной пары ICS в Resolve нет (живые пробы строк отклонены); "
+        "импортёр Resolve сам ставит Rec.709 (Scene) — не пишем, настройте вручную при необходимости"
+    ),
+    # HLG gamma on Rec.709 primaries (ZV-E1 film6, live import 2026-12-14:
+    # importer pair Rec.709 (Scene) + Rec.2100 HLG).  No combined preset
+    # yields that pair: "Rec.2100 HLG" forces Rec.2020 primaries (probed).
+    ("hlg-slog3ootf", "rec709"): (
+        "Sony HLG с примарисами Rec.709: combined-пресета Rec.709 + Rec.2100 HLG в Resolve нет "
+        "(пресет Rec.2100 HLG форсит примарисы Rec.2020); импортёр Resolve сам ставит пару — не пишем"
+    ),
     # Sony Cine4: live a7S III / a7 IV files (2026-12-12, NRT value `ex-cine4`)
     # prove the detection.  Sony's Help Guide puts Cine4 among the Cine gamma
     # curves (separate from S-Log2/S-Log3), with primaries chosen by Color

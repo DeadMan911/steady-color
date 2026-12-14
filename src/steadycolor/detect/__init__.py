@@ -94,4 +94,5 @@ from . import sony as _sony  # noqa: E402,F401,I001  isort: skip (priority)
 from . import panasonic as _panasonic  # noqa: E402,F401,I001  isort: skip
 from . import dji as _dji  # noqa: E402,F401,I001  isort: skip
 from . import bmd as _bmd  # noqa: E402,F401,I001  isort: skip
+from . import canon as _canon  # noqa: E402,F401,I001  isort: skip
 from . import colr as _colr  # noqa: E402,F401,I001  isort: skip (generic fallback, last)

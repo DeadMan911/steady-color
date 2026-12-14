@@ -68,8 +68,42 @@ def test_dlog2_pair_mapping_is_explicit() -> None:
 
 
 def test_unconfirmed_dji_profiles_skip_with_reason() -> None:
-    for gamma in ("d-cinelike", "hlg"):
-        det = map_detection(
-            Detection("DJI", gamma, "d-gamut" if gamma == "d-cinelike" else "bt2020", "dji-djmd")
-        )
-        assert det.target is None and (det.skip_reason or "")
+    det = map_detection(Detection("DJI", "d-cinelike", "d-gamut", "dji-djmd"))
+    assert det.target is None and (det.skip_reason or "")
+
+
+def test_canon_log_pairs() -> None:
+    """Canon Log 2/3: pair strings live-probed 2026-12-14 (CNOP enums 2/3)."""
+    res2 = map_detection(Detection("Canon", "canon-log2", "canon-cinema-gamut", "cnop"))
+    assert res2.target == "Canon Cinema Gamut/Canon Log 2" and res2.skip_reason is None
+    res3 = map_detection(Detection("Canon", "canon-log3", "canon-cinema-gamut", "cnop"))
+    assert res3.target == "Canon Cinema Gamut/Canon Log 3" and res3.skip_reason is None
+    # Enum 1 (original Canon Log) is detected but has no sample-backed row yet.
+    res1 = map_detection(Detection("Canon", "canon-log", "canon-cinema-gamut", "cnop"))
+    assert res1.target is None and "неизвестная пара" in (res1.skip_reason or "")
+
+
+def test_hdr_combined_presets() -> None:
+    """HLG/PQ: combined presets live-probed 2026-12-14 (§5.1)."""
+    for gamma, primaries in (
+        ("hlg-slog3ootf", "rec2020"),
+        ("rec2100-hlg", "rec2020"),
+        ("hlg", "bt2020"),
+    ):
+        res = map_detection(Detection("Sony", gamma, primaries, "nrt"))
+        assert res.target == "Rec.2100 HLG" and res.skip_reason is None, gamma
+    pq = map_detection(Detection("colr/CICP", "pq", "bt2020", "colr"))
+    assert pq.target == "Rec.2100 ST2084" and pq.skip_reason is None
+
+
+def test_sony_looks_skip_with_reason() -> None:
+    """S-Cinetone / Cine2 / Cine4 / HLG-on-709: no exact Resolve pair (probed)."""
+    cases = (
+        (Detection("Sony", "s-cinetone", "rec709", "nrt"), "S-Cinetone"),
+        (Detection("Sony", "ex-cine2", "rec709", "nrt"), "Cine 2"),
+        (Detection("Sony", "ex-cine4", "rec709", "nrt"), "Cine 4"),
+        (Detection("Sony", "hlg-slog3ootf", "rec709", "nrt"), "Rec.709"),
+    )
+    for det, fragment in cases:
+        res = map_detection(det)
+        assert res.target is None and fragment in (res.skip_reason or ""), det.gamma

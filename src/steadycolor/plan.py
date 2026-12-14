@@ -18,6 +18,7 @@ from .detect import Detection, detect
 from .mapping import HYBRID_WRITES, map_detection
 from .pool_write import (
     COMBINED_PRESETS,
+    COMBINED_READBACKS,
     ICS_GAMMA_PROPERTY,
     ICS_PROPERTY,
     OpSetInputColorSpace,
@@ -152,6 +153,13 @@ def _matches_target(clip: PoolClipHandle, current: str, target: str | None) -> t
     """
     if target is None:
         return False, None
+    readback = COMBINED_READBACKS.get(target)
+    if readback is not None:
+        # HDR combined presets read back in a separate-mode project under
+        # their normalized ICS name with the HDR gamma (live 2026-12-14).
+        gamma = clip.get_property(ICS_GAMMA_PROPERTY)
+        if current == readback[0] and gamma == readback[1]:
+            return True, None
     if target in COMBINED_PRESETS:
         gamma = clip.get_property(ICS_GAMMA_PROPERTY)
         if current == target and (not gamma or gamma == "Rec.709"):
