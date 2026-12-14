@@ -62,7 +62,6 @@ _en: dict[str, str] = {
     "уже заполнено": "already set",
     "уже верно": "already correct",
     "файл не найден на диске": "file not found on disk",
-    "стандартный профиль (Rec.709) — не трогаем": "standard profile (Rec.709) — left alone",
     "профиль не найден в файле": "profile not found in file",
     # status fragments
     "файлов": "files",

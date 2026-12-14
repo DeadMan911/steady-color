@@ -48,6 +48,15 @@ PROFILE_TO_ICS: Final[dict[tuple[str, str], str]] = {
     # repairs the gamma to Rec.709. Caveat: the IG readback taken while
     # still in combined mode is stale — judge it after the restore.
     ("d-log-m", "d-gamut"): "Rec.709 (Scene)",
+    # Sony S-Cinetone on Rec.709 primaries: Resolve has no S-Cinetone pair
+    # (every candidate string live-probe rejected, §5.1).  Per owner directive
+    # (2026-12-14) the explicit Rec.709 pair is applied instead of relying on
+    # importer/project inheritance: writing "Rec.709 (Scene)" combined +
+    # restoring the mode reads back ICS "Rec.709 (Scene)" + IG "Rec.709"
+    # (live probe6, 2026-12-14, from both importer and Project states).  This
+    # is the Rec.709 transfer, not the S-Cinetone look curve — Resolve offers
+    # nothing closer through the API.
+    ("s-cinetone", "rec709"): "Rec.709 (Scene)",
     # Rec.2020 SDR from colr/CICP tags: pair string verified live on a real
     # iPhone HDR sample import path (write accepted, readback exact); the
     # paired gamma is Rec.709 — correct for SDR Rec.2020 scene content.
@@ -86,20 +95,24 @@ HYBRID_WRITES: Final[dict[str, tuple[str, str]]] = {
     # target ICS -> (Resolve readback normalization, expected Input Gamma)
     "DJI D-Gamut": ("DJI D-Gamut/D-Log", "Rec.709"),
 }
+# Standard-gamma captures (plain Rec.709): mapped to the explicit
+# "Rec.709 (Scene)" pair so the clip never depends on project/timeline
+# inheritance via ICS="Project" (owner, 2026-12-14; live probe6 — importer
+# clips already carry exactly this pair and read back as already-correct,
+# Project-state clips get the pair written explicitly).  BT.2020 primaries
+# are excluded: ("rec709", "bt2020") keeps its proven "Rec.2020 (Scene)" row.
 STANDARD_GAMMAS: Final[frozenset[str]] = frozenset({"rec709", "rec-709", "bt709"})
 # Profiles that are proven but must not be written, with the reason the report
 # shows.  Never invent an ICS string: Resolve rejects unknown combinations.
 SKIP_REASONS: Final[dict[tuple[str, str], str]] = {
     ("d-cinelike", "d-gamut"): "DJI D-Cinelike: ICS не подтверждён живой проверкой",
-    # Sony picture-profile looks on Rec.709 primaries (owner, 2026-12-14:
-    # the Cine family is Rec.709).  Live probes 2026-12-14 reject every
-    # candidate pair string (S-Gamut3.Cine/Cine4, Rec.709/Cine4,
-    # Sony S-Cinetone) — Resolve's own importer assigns Rec.709 (Scene),
-    # which is also the wrong transfer curve, so we never write it.
-    ("s-cinetone", "rec709"): (
-        "Sony S-Cinetone: точной пары ICS в Resolve нет (живые пробы строк отклонены); "
-        "импортёр Resolve сам ставит Rec.709 (Scene) — не пишем, настройте вручную при необходимости"
-    ),
+    # Sony Cine looks on Rec.709 primaries (owner, 2026-12-14: the Cine
+    # family is Rec.709).  Live probes 2026-12-14 reject every candidate
+    # pair string (S-Gamut3.Cine/Cine4, Rec.709/Cine4) — Resolve's own
+    # importer assigns Rec.709 (Scene), which is also the wrong transfer
+    # curve.  S-Cinetone left this table the same day: the owner directed
+    # the explicit Rec.709 pair for it (PROFILE_TO_ICS above, probe6);
+    # Cine 2 / Cine 4 stay honest skips until directed otherwise.
     ("ex-cine2", "rec709"): (
         "Sony Cine 2: точной пары ICS в Resolve нет (живые пробы строк отклонены); "
         "импортёр Resolve сам ставит Rec.709 (Scene) — не пишем, настройте вручную при необходимости"
@@ -148,8 +161,6 @@ def map_detection(det: Detection) -> MappingResult:
             None,
             f"BRAW: Resolve сам применяет «{label}» из метаданных — запись ICS не нужна",
         )
-    if det.gamma in STANDARD_GAMMAS:
-        return MappingResult(None, "стандартный профиль (Rec.709) — не трогаем")
     if det.gamma is None or det.primaries is None:
         return MappingResult(None, f"неполный профиль: gamma={det.gamma} primaries={det.primaries}")
     pair = (det.gamma, det.primaries)
@@ -157,6 +168,9 @@ def map_detection(det: Detection) -> MappingResult:
     if known_skip is not None:
         return MappingResult(None, known_skip)
     target = PROFILE_TO_ICS.get(pair)
+    if target is None and det.gamma in STANDARD_GAMMAS and det.primaries in ("rec709", "bt709"):
+        # Plain Rec.709 capture → explicit Rec.709 pair (see STANDARD_GAMMAS).
+        target = "Rec.709 (Scene)"
     if target is None:
         return MappingResult(None, f"неизвестная пара gamma={det.gamma} primaries={det.primaries}")
     return MappingResult(target, None)

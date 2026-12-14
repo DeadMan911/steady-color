@@ -3,8 +3,9 @@
 v1 semantics (committee 2026-12-08, owner-approved):
 * only clips whose ``Input Color Space`` is empty are touched;
 * only profiles with a confirmed mapping are written;
-* unknown / standard (Rec.709) profiles are skipped with a human-readable
-  reason that lands in the dry-run report.
+* unknown profiles are skipped with a human-readable reason that lands in
+  the dry-run report; standard Rec.709 captures map to the explicit
+  "Rec.709 (Scene)" pair (never left to project inheritance).
 """
 
 from __future__ import annotations

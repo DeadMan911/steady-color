@@ -13,9 +13,14 @@ def test_known_pairs() -> None:
     assert map_detection(Detection("Sony", "s-log2", "s-gamut", "nrt")).target == "S-Gamut/S-Log2"
 
 
-def test_standard_skipped() -> None:
+def test_standard_rec709_maps_to_explicit_scene_pair() -> None:
+    """Plain Rec.709 captures get the explicit pair (owner, 2026-12-14;
+    live probe6): never left to project/timeline inheritance.  BT.2020
+    primaries keep the proven Rec.2020 (Scene) row."""
     res = map_detection(Detection("Sony", "rec709", "rec709", "nrt"))
-    assert res.target is None and "стандартный" in (res.skip_reason or "")
+    assert res.target == "Rec.709 (Scene)" and res.skip_reason is None
+    res2020 = map_detection(Detection("colr/CICP", "rec709", "bt2020", "colr"))
+    assert res2020.target == "Rec.2020 (Scene)"
 
 
 def test_unknown_skipped() -> None:
@@ -97,9 +102,12 @@ def test_hdr_combined_presets() -> None:
 
 
 def test_sony_looks_skip_with_reason() -> None:
-    """S-Cinetone / Cine2 / Cine4 / HLG-on-709: no exact Resolve pair (probed)."""
+    """Cine2 / Cine4 / HLG-on-709: no exact Resolve pair (probed).
+    S-Cinetone is directed to the explicit Rec.709 pair instead (owner,
+    2026-12-14; live probe6)."""
+    scinetone = map_detection(Detection("Sony", "s-cinetone", "rec709", "nrt"))
+    assert scinetone.target == "Rec.709 (Scene)" and scinetone.skip_reason is None
     cases = (
-        (Detection("Sony", "s-cinetone", "rec709", "nrt"), "S-Cinetone"),
         (Detection("Sony", "ex-cine2", "rec709", "nrt"), "Cine 2"),
         (Detection("Sony", "ex-cine4", "rec709", "nrt"), "Cine 4"),
         (Detection("Sony", "hlg-slog3ootf", "rec709", "nrt"), "Rec.709"),

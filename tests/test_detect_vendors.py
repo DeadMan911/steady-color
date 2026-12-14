@@ -324,13 +324,13 @@ def _mov(colr: bytes | None) -> bytes:
     return _box(b"ftyp", b"qt  ") + _box(b"mdat", b"\x00" * 16) + _box(b"moov", trak)
 
 
-def test_colr_standard_rec709_is_detected_and_left_alone(tmp_path: Path) -> None:
+def test_colr_standard_rec709_maps_to_explicit_scene_pair(tmp_path: Path) -> None:
     path = tmp_path / "ninja.mov"
     path.write_bytes(_mov(_box(b"colr", b"nclc" + struct.pack(">HHH", 1, 1, 1) + b"\x00\x00")))
     det = ColrDetector().detect(path)
     assert (det.vendor, det.gamma, det.primaries, det.source) == ("colr/CICP", "rec709", "rec709", "colr")
     res = map_detection(det)
-    assert res.target is None and "стандартный" in (res.skip_reason or "")
+    assert res.target == "Rec.709 (Scene)" and res.skip_reason is None
 
 
 def test_colr_bt2020_hlg_maps_to_hlg_preset(tmp_path: Path) -> None:

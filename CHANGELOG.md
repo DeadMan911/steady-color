@@ -6,6 +6,31 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
+## [0.2.13-dev] — 2026-12-14
+
+### RU
+- **S-Cinetone и стандартный Rec.709 → явная пара Rec.709** (по указанию
+  владельца): для `s-cinetone/rec709` и стандартных rec709-файлов теперь
+  применяется пресет `Rec.709 (Scene)` (ICS Rec.709 + IG Rec.709) вместо
+  пропуска. Клипы, которым импортёр Resolve уже выставил эту пару,
+  распознаются как «уже верно» без записи; клипы в состоянии
+  ICS=`Project` получают пару явно — цветовое пространство
+  проекта/таймлайна больше не может «протечь» в стандартные клипы.
+  Живая проба 6 (2026-12-14): запись принята с импортёрского и
+  Project-состояний, readback после возврата режима точный.
+  Cine 2 / Cine 4 (709) и HLG-на-709 остаются честными skip.
+
+### EN
+- **S-Cinetone and standard Rec.709 → explicit Rec.709 pair** (owner
+  directive): `s-cinetone/rec709` and standard rec709 captures now apply
+  the `Rec.709 (Scene)` preset (ICS Rec.709 + IG Rec.709) instead of being
+  skipped. Importer-assigned clips read back as already correct with no
+  write; ICS=`Project` clips get the pair written explicitly, so the
+  project/timeline input space can no longer leak into standard clips.
+  Live probe 6 (2026-12-14): write accepted from importer and Project
+  states, readback exact after the mode restore. Cine 2 / Cine 4 (709)
+  and HLG-on-709 remain honest skips.
+
 ## [0.2.12-dev] — 2026-12-14
 
 > Заменяет неопубликованные промежуточные сборки 0.2.11-dev (правило

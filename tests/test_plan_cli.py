@@ -392,6 +392,64 @@ def test_pq_importer_state_is_already_correct(tmp_path: Path) -> None:
     assert rows[0].skip_reason == "уже верно"
 
 
+def _scinetone_detector(_path: Any) -> Detection:
+    return Detection("Sony", "s-cinetone", "rec709", "nrt")
+
+
+def test_scinetone_rec709_scene_pair_is_already_correct(tmp_path: Path) -> None:
+    """Live 2026-12-14 (probe6): the Resolve importer already assigns
+    ICS "Rec.709 (Scene)" + IG "Rec.709" to S-Cinetone clips — per owner
+    directive that explicit pair is the applied target, never a re-write."""
+    sony_mp4(tmp_path / "scinetone.mp4")
+    clip = MockClip(
+        "scinetone.mp4",
+        properties={ICS_PROPERTY: "Rec.709 (Scene)", "Input Gamma": "Rec.709"},
+    )
+    plan, rows = build_autocolor_plan(
+        {"scinetone.mp4": clip},
+        {"scinetone.mp4": str(tmp_path / "scinetone.mp4")},
+        only_empty=False,
+        detector=_scinetone_detector,
+    )
+    assert plan.ops == []
+    assert rows[0].skip_reason == "уже верно"
+
+
+def test_scinetone_project_state_plans_explicit_rec709_write(tmp_path: Path) -> None:
+    """A clip still inheriting ICS="Project" gets the explicit Rec.709 pair
+    written, so the project/timeline input space cannot leak in (probe6:
+    combined write from Project state reads back exact after restore)."""
+    sony_mp4(tmp_path / "scinetone.mp4")
+    clip = MockClip("scinetone.mp4", properties={ICS_PROPERTY: "Project", "Input Gamma": "Rec.709"})
+    plan, _rows = build_autocolor_plan(
+        {"scinetone.mp4": clip},
+        {"scinetone.mp4": str(tmp_path / "scinetone.mp4")},
+        only_empty=False,
+        detector=_scinetone_detector,
+    )
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert len(ops) == 1 and ops[0].value == "Rec.709 (Scene)"
+
+
+def _standard_detector(_path: Any) -> Detection:
+    return Detection("colr/CICP", "rec709", "rec709", "colr")
+
+
+def test_standard_rec709_project_state_plans_explicit_write(tmp_path: Path) -> None:
+    """Standard Rec.709 captures are no longer blanket-skipped: a clip in
+    ICS="Project" state plans the explicit Rec.709 (Scene) write."""
+    sony_mp4(tmp_path / "std.mp4")
+    clip = MockClip("std.mp4", properties={ICS_PROPERTY: "Project", "Input Gamma": "Rec.709"})
+    plan, _rows = build_autocolor_plan(
+        {"std.mp4": clip},
+        {"std.mp4": str(tmp_path / "std.mp4")},
+        only_empty=False,
+        detector=_standard_detector,
+    )
+    ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
+    assert len(ops) == 1 and ops[0].value == "Rec.709 (Scene)"
+
+
 def test_dlogm_polluted_gamma_plans_combined_fix(tmp_path: Path) -> None:
     """D-Log pair state with IG=DJI D-Log (the owner's polluted drone clips):
     the combined preset write sets the gamma itself (live-probed repair),
