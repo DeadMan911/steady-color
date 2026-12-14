@@ -495,6 +495,21 @@ def test_canon_log_without_cinema_gamut_is_incomplete(tmp_path: Path) -> None:
     assert "неполный" in (map_detection(det).skip_reason or "")
 
 
+def test_canon_crm_suffix_detects_log2(tmp_path: Path) -> None:
+    """CRM gamma is Canon-private binary; vendor docs (Adobe/Apple) and the
+    live Resolve importer assignment both fix CRM decode at Log 2."""
+    path = tmp_path / "A_0003.CRM"
+    path.write_bytes(b"\x00" * 64)
+    det = CanonDetector().detect(path)
+    assert (det.vendor, det.gamma, det.primaries, det.source) == (
+        "Canon",
+        "canon-log2",
+        "canon-cinema-gamut",
+        "crm",
+    )
+    assert map_detection(det).target == "Canon Cinema Gamut/Canon Log 2"
+
+
 def test_canon_wrong_usertype_ignored(tmp_path: Path) -> None:
     cnop = _box(b"CNOP", _box(b"CNLG", struct.pack(">II", 1, 2)))
     uuid = _box(b"uuid", b"\x00" * 16 + cnop)

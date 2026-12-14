@@ -12,6 +12,7 @@ import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Final
 
 from . import detect as detect_mod
 from .detect.registry import FAMILIES, FamilyStatus
@@ -29,47 +30,69 @@ __all__ = ["LedgerStore", "main", "scan_folder", "preview", "apply", "undo"]
 
 @dataclass
 class LedgerStore:
+    """Apply-batch journal: undo reverts the *last* apply, repeatedly.
+
+    Each ``save`` appends one batch (one executed apply).  A later apply
+    never erases earlier batches (live failure 2026-12-12: a second run
+    overwrote the file with only its own rows, leaving clips from the
+    first run un-revertible).  ``load`` returns the newest batch;
+    ``pop_last_batch`` consumes it after a completed revert, so repeated
+    undo steps back application by application instead of jumping to the
+    state before the tool ever touched a clip.  Legacy flat ``{"rows": …}``
+    files (pre-batch format) read as a single batch.  A corrupt existing
+    ledger is replaced on save (undo reports corruption on load; save
+    stays best-effort).
+    """
+
     directory: Path
 
-    def save(self, rows: Sequence[dict]) -> Path:
-        """Persist ledger rows, merging with any previous run's rows.
+    _MAX_BATCHES: Final = 50
 
-        A later apply must not erase the undo trail of earlier writes
-        (live failure 2026-12-12: a second run overwrote the file with only
-        its own rows, leaving clips from the first run un-revertible). Per
-        (clip, op) the *earliest* ``before`` wins — undo returns to the
-        state before this tool first touched the clip — while ``after``
-        follows the latest successful write. A corrupt existing ledger is
-        replaced (undo reports corruption on load; save stays best-effort).
-        """
-        try:
-            existing = self.load()
-        except (OSError, ValueError, AttributeError):
-            existing = []
-        merged: dict[tuple[str, str], dict] = {}
-        order: list[tuple[str, str]] = []
-        for row in [*existing, *rows]:
-            key = (str(row.get("clip", "")), str(row.get("op", "")))
-            if key not in merged:
-                merged[key] = dict(row)
-                order.append(key)
-                continue
-            prev = merged[key]
-            if row.get("ok"):
-                prev["after"] = row.get("after", prev.get("after", ""))
-                prev["detail"] = row.get("detail", prev.get("detail", ""))
-            prev["ok"] = bool(prev.get("ok")) or bool(row.get("ok"))
-        self.directory.mkdir(parents=True, exist_ok=True)
-        path = self.directory / "pool_write_ledger.json"
-        merged_rows = [merged[key] for key in order]
-        path.write_text(json.dumps({"rows": merged_rows}, ensure_ascii=False, indent=2), encoding="utf-8")
-        return path
+    def _path(self) -> Path:
+        return self.directory / "pool_write_ledger.json"
 
-    def load(self) -> list[dict]:
-        path = self.directory / "pool_write_ledger.json"
+    def _read_batches(self) -> list[list[dict]]:
+        path = self._path()
         if not path.exists():
             return []
-        return list(json.loads(path.read_text(encoding="utf-8")).get("rows", []))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and "batches" in data:
+            return [list(batch) for batch in data["batches"]]
+        if isinstance(data, dict) and data.get("rows"):
+            return [list(data["rows"])]
+        return []
+
+    def _write_batches(self, batches: list[list[dict]]) -> Path:
+        self.directory.mkdir(parents=True, exist_ok=True)
+        path = self._path()
+        payload = {"schema": 2, "batches": batches[-self._MAX_BATCHES :]}
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        return path
+
+    def save(self, rows: Sequence[dict]) -> Path:
+        """Append one apply batch to the journal."""
+        try:
+            batches = self._read_batches()
+        except (OSError, ValueError, AttributeError):
+            batches = []
+        new_rows = [dict(row) for row in rows]
+        if new_rows:
+            batches.append(new_rows)
+        return self._write_batches(batches)
+
+    def load(self) -> list[dict]:
+        """Rows of the most recent apply batch (the undo target)."""
+        batches = self._read_batches()
+        return list(batches[-1]) if batches else []
+
+    def pop_last_batch(self) -> list[dict]:
+        """Remove and return the most recent batch (consumed by undo)."""
+        batches = self._read_batches()
+        if not batches:
+            return []
+        last = batches.pop()
+        self._write_batches(batches)
+        return list(last)
 
 
 def default_ledger_dir() -> Path:
@@ -152,7 +175,11 @@ def undo(session: PoolSession, ledger: LedgerStore) -> ExecutionReport:
         return ExecutionReport(applied=False, errors=[f"журнал записей повреждён: {exc}"])
     if not rows:
         return ExecutionReport(applied=False, errors=["журнал записей пуст"])
-    return revert_ledger(session, rows)
+    report = revert_ledger(session, rows)
+    # Consume the batch unless the revert was cancelled mid-way (retryable).
+    if not any("прерван" in error for error in report.errors):
+        ledger.pop_last_batch()
+    return report
 
 
 def _print_rows(rows: Sequence[AutocolorRow]) -> None:

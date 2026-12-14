@@ -498,6 +498,10 @@ class MainWindow(QWidget):
 
             session = self._session_factory()  # fresh: project may have changed
             report = revert_ledger(session, ledger_rows, cancel_event=self._cancel_event)
+            # Consume the reverted batch (undo = last application, repeatedly)
+            # unless the revert was cancelled mid-way (retryable).
+            if not any("прерван" in error for error in report.errors):
+                self._ledger.pop_last_batch()
             rows = service.scan_pool(
                 session, only_empty=only_empty, enabled_families=families, cancel_event=self._cancel_event
             )

@@ -6,6 +6,49 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
+## [0.2.12-dev] — 2026-12-14
+
+> Заменяет неопубликованные промежуточные сборки 0.2.11-dev (правило
+> владельца: каждая пересборка = новый номер). / Supersedes unpublished
+> intermediate 0.2.11-dev builds (owner rule: every rebuild = new number).
+
+### RU
+- **Исправлен «уже верно» для нормализованного readback** (живой контроль
+  владельца): запись применялась, но пере-скан снова планировал её —
+  Resolve в отдельном режиме показывает `S-Gamut/S-Log` для пары
+  `S-Gamut/S-Log2`, а PQ-клип импортёра сохраняет имя `Rec.2100 ST2084`.
+  Оба состояния теперь распознаются как уже применённые
+  (`PAIR_READBACKS`/`COMBINED_READBACKS`, проба 2026-12-14).
+- **Миграция настроек**: хранилища ≤0.2.9 держали Canon выключенным
+  (принудительно, NEEDS_SAMPLE) — после апгрейда семейство Canon
+  включается автоматически один раз; явный выбор пользователя позже
+  сохраняется (схема настроек v3).
+- **Canon CRM**: детект Canon Log 2 / Cinema Gamut по расширению `.crm`
+  (вендорные доки Adobe/Apple + живое присвоение импортёра Resolve);
+  XF MXF остаётся честным skip (гамма в закрытых метаданных).
+- **Откат = последнее применение**: журнал переведён на пакеты (batches);
+  «Откатить» отменяет последнее применение, повторный откат — предыдущее
+  (раньше откат прыгал к самому раннему состоянию). Возврат `Project`
+  по-прежнему невозможен через API (перепроверено живьём в обоих режимах;
+  timeline/project `colorSpaceInput` — только значение по умолчанию):
+  клип остаётся с записанной парой + явная ошибка в отчёте.
+
+### EN
+- **Fixed “already correct” for normalized readbacks**: applied writes were
+  re-planned because Resolve reads back `S-Gamut/S-Log` for the
+  `S-Gamut/S-Log2` pair and keeps `Rec.2100 ST2084` naming on
+  importer-assigned PQ clips (live-probed 2026-12-14).
+- **Settings migration**: pre-0.2.10 stores kept Canon off (forced while
+  NEEDS_SAMPLE); it is now re-enabled once on upgrade (settings schema v3).
+- **Canon CRM**: detection by `.crm` suffix (Adobe/Apple docs + live
+  Resolve importer assignment); XF MXF stays an honest skip.
+- **Undo = last application**: the ledger is now apply batches; Undo
+  reverts the most recent apply, repeated Undo steps further back
+  (previously it jumped to the earliest recorded state). Restoring
+  `Project` remains impossible through the API (re-probed live in both
+  modes; project/timeline `colorSpaceInput` is only the default value):
+  the clip keeps the written pair with an explicit report error.
+
 ## [0.2.10-dev] — 2026-12-14
 
 ### RU

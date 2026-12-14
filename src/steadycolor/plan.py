@@ -21,6 +21,7 @@ from .pool_write import (
     COMBINED_READBACKS,
     ICS_GAMMA_PROPERTY,
     ICS_PROPERTY,
+    PAIR_READBACKS,
     OpSetInputColorSpace,
     PoolClipHandle,
     PoolWritePlan,
@@ -37,7 +38,7 @@ ALREADY_CORRECT = "уже верно"
 # for video clips.  Resolve marks the type in GetClipProperty("Type")
 # ("Video" / "Timeline" / "Still" / "Audio"); the suffix check is the fallback
 # for API variants that omit the property.
-VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".mxf", ".braw"})
+VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".mxf", ".braw", ".crm"})
 
 
 def video_clips(clips: Mapping[str, PoolClipHandle]) -> dict[str, PoolClipHandle]:
@@ -153,12 +154,19 @@ def _matches_target(clip: PoolClipHandle, current: str, target: str | None) -> t
     """
     if target is None:
         return False, None
-    readback = COMBINED_READBACKS.get(target)
-    if readback is not None:
+    accepted = COMBINED_READBACKS.get(target)
+    if accepted is not None:
         # HDR combined presets read back in a separate-mode project under
-        # their normalized ICS name with the HDR gamma (live 2026-12-14).
+        # normalized ICS names with the HDR gamma (live 2026-12-14).
         gamma = clip.get_property(ICS_GAMMA_PROPERTY)
-        if current == readback[0] and gamma == readback[1]:
+        if (current, gamma) in accepted:
+            return True, None
+    pair_readback = PAIR_READBACKS.get(target)
+    if pair_readback is not None:
+        # Pair writes whose separate-mode readback name differs from the
+        # written pair (live 2026-12-14: "S-Gamut/S-Log2" -> "S-Gamut/S-Log").
+        gamma = clip.get_property(ICS_GAMMA_PROPERTY)
+        if (current, gamma) == pair_readback:
             return True, None
     if target in COMBINED_PRESETS:
         gamma = clip.get_property(ICS_GAMMA_PROPERTY)

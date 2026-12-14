@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import struct
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -181,49 +182,63 @@ def test_cli_preview_apply_undo(tmp_path: Path) -> None:
     assert back.ok or back.errors  # revert-to-empty is a known open question
     assert project.settings["separateColorSpaceAndGamma"] == "1"
 
+    # The batch is consumed by the undo: a second undo finds an empty journal.
+    again = cli.undo(session, ledger)
+    assert again.errors == ["журнал записей пуст"]
 
-def test_ledger_save_merges_preserving_earliest_before(tmp_path: Path) -> None:
-    """A later apply must not erase earlier undo trails (live failure
-    2026-12-12): per (clip, op) the earliest before wins, after follows
-    the latest successful write."""
+
+def test_ledger_batches_undo_last_application_first(tmp_path: Path) -> None:
+    """Batches: a later apply must not erase earlier undo trails (live
+    failure 2026-12-12); undo consumes the newest batch first, then steps
+    back batch by batch."""
     store = cli.LedgerStore(tmp_path / "ledger")
-    store.save(
-        [
-            {
-                "clip": "a.mp4",
-                "op": "input_color_space",
-                "before": "Rec.709 (Scene)",
-                "after": "DJI D-Gamut",
-                "ok": True,
-                "detail": "hybrid: separate-mode write",
-            }
-        ]
-    )
-    store.save(
-        [
-            {
-                "clip": "a.mp4",
-                "op": "input_color_space",
-                "before": "DJI D-Gamut/D-Log",
-                "after": "Rec.709 (Scene)",
-                "ok": True,
-                "detail": "",
-            },
-            {
-                "clip": "b.mp4",
-                "op": "input_color_space",
-                "before": "Project",
-                "after": "S-Gamut3.Cine/S-Log3",
-                "ok": True,
-                "detail": "",
-            },
-        ]
-    )
-    rows = {r["clip"]: r for r in store.load()}
-    assert rows["a.mp4"]["before"] == "Rec.709 (Scene)"
-    assert rows["a.mp4"]["after"] == "Rec.709 (Scene)"
-    assert rows["b.mp4"]["before"] == "Project"
-    assert rows["b.mp4"]["after"] == "S-Gamut3.Cine/S-Log3"
+    batch1 = [
+        {
+            "clip": "a.mp4",
+            "op": "input_color_space",
+            "before": "Rec.709 (Scene)",
+            "after": "DJI D-Gamut",
+            "ok": True,
+            "detail": "hybrid: separate-mode write",
+        }
+    ]
+    batch2 = [
+        {
+            "clip": "a.mp4",
+            "op": "input_color_space",
+            "before": "DJI D-Gamut/D-Log",
+            "after": "Rec.709 (Scene)",
+            "ok": True,
+            "detail": "",
+        },
+        {
+            "clip": "b.mp4",
+            "op": "input_color_space",
+            "before": "Project",
+            "after": "S-Gamut3.Cine/S-Log3",
+            "ok": True,
+            "detail": "",
+        },
+    ]
+    store.save(batch1)
+    store.save(batch2)
+
+    assert store.load() == batch2  # newest batch is the undo target
+    assert store.pop_last_batch() == batch2
+    assert store.load() == batch1  # earlier trail preserved, now on top
+    assert store.pop_last_batch() == batch1
+    assert store.load() == []
+    assert store.pop_last_batch() == []
+
+
+def test_ledger_legacy_flat_format_reads_as_one_batch(tmp_path: Path) -> None:
+    store = cli.LedgerStore(tmp_path / "ledger")
+    store.directory.mkdir(parents=True)
+    row = {"clip": "a.mp4", "op": "input_color_space", "before": "Project", "after": "X", "ok": True}
+    (store.directory / "pool_write_ledger.json").write_text(json.dumps({"rows": [row]}), encoding="utf-8")
+    assert store.load() == [row]
+    assert store.pop_last_batch() == [row]
+    assert store.load() == []
 
 
 def test_cli_main_scan(tmp_path: Path, capsys) -> None:
@@ -335,6 +350,46 @@ def test_hlg_project_clip_plans_combined_preset(tmp_path: Path) -> None:
     )
     ops = [op for op in plan.ops if isinstance(op, OpSetInputColorSpace)]
     assert len(ops) == 1 and ops[0].value == "Rec.2100 HLG"
+
+
+def _slog2_detector(_path: Any) -> Detection:
+    return Detection("Sony", "s-log2", "s-gamut", "nrt")
+
+
+def test_slog2_normalized_readback_is_already_correct(tmp_path: Path) -> None:
+    """Live 2026-12-14 (probe4): writing "S-Gamut/S-Log2" reads back in a
+    separate-mode project as ICS "S-Gamut/S-Log" + IG "S-Log2" — that state
+    is the applied pair, not a reason to write again."""
+    sony_mp4(tmp_path / "slog2.mp4")
+    clip = MockClip("slog2.mp4", properties={ICS_PROPERTY: "S-Gamut/S-Log", "Input Gamma": "S-Log2"})
+    plan, rows = build_autocolor_plan(
+        {"slog2.mp4": clip},
+        {"slog2.mp4": str(tmp_path / "slog2.mp4")},
+        only_empty=False,
+        detector=_slog2_detector,
+    )
+    assert plan.ops == []
+    assert rows[0].skip_reason == "уже верно"
+
+
+def _pq_detector(_path: Any) -> Detection:
+    return Detection("colr/CICP", "pq", "bt2020", "colr")
+
+
+def test_pq_importer_state_is_already_correct(tmp_path: Path) -> None:
+    """Live 2026-12-14 (probe4): an importer-assigned PQ clip keeps ICS
+    "Rec.2100 ST2084" + IG "Rec.2100 ST2084" after our preset write — that
+    state is already correct, never a re-write."""
+    sony_mp4(tmp_path / "pq.mp4")
+    clip = MockClip("pq.mp4", properties={ICS_PROPERTY: "Rec.2100 ST2084", "Input Gamma": "Rec.2100 ST2084"})
+    plan, rows = build_autocolor_plan(
+        {"pq.mp4": clip},
+        {"pq.mp4": str(tmp_path / "pq.mp4")},
+        only_empty=False,
+        detector=_pq_detector,
+    )
+    assert plan.ops == []
+    assert rows[0].skip_reason == "уже верно"
 
 
 def test_dlogm_polluted_gamma_plans_combined_fix(tmp_path: Path) -> None:

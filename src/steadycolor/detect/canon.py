@@ -17,9 +17,16 @@ original Canon Log) is reported but has no mapping row yet — no live
 sample shows it.  ExifTool leaves both atoms undefined
 (``Unknown_CNLC``/``Unknown_CNLG``), hence this reader.
 
-CRM (Canon RAW) uuid boxes carry CNOP without CNLG/CNLC, and XF MXF
-exposes no gamma metadata we could decode (2026-12-14): those stay
-undetected — Resolve's own importer assignment is not ours to guess.
+CRM (Canon RAW Light) uuid boxes carry CNOP without CNLG/CNLC and the
+gamma lives only in Canon-private binary metadata (no public spec;
+ExifTool exposes no gamma tag — checked 2026-12-14).  Detection for
+``.crm`` therefore rests on vendor documentation (Adobe Camera Raw and
+Apple Final Cut Pro both de-bayer Cinema RAW Light to Cinema Gamut +
+Canon Log 2) plus the live Resolve importer assignment on the C80
+sample (`Canon Cinema Gamut/Canon Log 2`, 2026-12-14): RAW Light
+recording gamma is Canon Log 2 on every Cinema EOS body documenting
+CRM decode.  XF MXF exposes no decodable gamma at all — it stays an
+honest undetected skip.
 """
 
 from __future__ import annotations
@@ -64,6 +71,10 @@ def _cnop_pair(fh: BinaryIO, uuid_box: Box, wanted: bytes) -> tuple[int, int] | 
 def detect_profile(path: str | Path) -> Detection:
     """Canon Log profile from the uuid/CNOP atoms, or an empty Detection."""
     empty = Detection(None, None, None, None)
+    if Path(path).suffix.lower() == ".crm":
+        # Canon RAW Light: fixed Cinema Gamut / Canon Log 2 decode (vendor
+        # docs + live Resolve importer assignment, see module docstring).
+        return Detection("Canon", "canon-log2", "canon-cinema-gamut", "crm")
     try:
         with Path(path).open("rb") as fh:
             fh.seek(0, 2)

@@ -48,6 +48,23 @@ def test_round_trip(tmp_path: Path) -> None:
     assert loaded.enabled_families() == frozenset({"bmd", "dji", "panasonic", "canon", "colr"})
 
 
+def test_legacy_store_reenables_newly_ready_canon(tmp_path: Path) -> None:
+    """Stores from ≤0.2.9 saved families/canon=False (forced off while
+    NEEDS_SAMPLE).  Loading them on a build where Canon is READY must
+    re-enable it once; after the first save the explicit choice sticks."""
+    store = _store(tmp_path)
+    store.setValue("families/canon", False)
+    store.setValue("families/sony", True)
+    store.sync()
+
+    loaded = GuiSettings.load(store)
+    assert loaded.families["canon"] is True
+
+    loaded.families["canon"] = False
+    loaded.save(store)
+    assert GuiSettings.load(store).families["canon"] is False  # explicit choice respected
+
+
 def test_language_roundtrip(tmp_path: Path) -> None:
     store = _store(tmp_path)
     GuiSettings(language="en").save(store)

@@ -12,6 +12,7 @@ stale setting says otherwise.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Final
 
 from PySide6.QtCore import QSettings
 
@@ -25,6 +26,15 @@ APPLICATION = "SteadyColor"
 # so existing users keep language/options across the SteadyColor rename.
 _OLD_ORGANIZATION = "ColorSetup"
 _OLD_APPLICATION = "ColorSetup"
+
+
+# Settings schema: v3 (0.2.11) — Canon became READY in 0.2.10, but stores
+# written by ≤0.2.9 persist families/canon=False (forced off while
+# NEEDS_SAMPLE); migrating those once re-enables it.  Stores saved by this
+# schema keep an explicit user choice.
+_SETTINGS_SCHEMA = 3
+# Families that were NEEDS_SAMPLE (forced off) before becoming READY.
+_NEWLY_READY_ON_MIGRATION: Final = ("canon",)
 
 
 def default_families() -> dict[str, bool]:
@@ -69,6 +79,14 @@ class GuiSettings:
             fid: bool(store.value(f"families/{fid}", info.default_enabled, type=bool))
             for fid, info in FAMILIES.items()
         }
+        # One-time migration (schema < 3): re-enable families that were
+        # forced off as NEEDS_SAMPLE by older builds but are READY now.
+        raw_schema = store.value("options/schema", 0, type=int)
+        schema = raw_schema if isinstance(raw_schema, int) else 0
+        if schema < _SETTINGS_SCHEMA:
+            for fid in _NEWLY_READY_ON_MIGRATION:
+                if FAMILIES[fid].status is FamilyStatus.READY:
+                    families[fid] = True
         language = str(store.value("options/language", "system") or "system")
         user_set = bool(store.value("options/language_user_set", False, type=bool))
         # Migration: pre-0.2.2 builds always saved "ru" as the hardcoded default.
@@ -87,6 +105,7 @@ class GuiSettings:
 
     def save(self, store: QSettings | None = None) -> None:
         store = store or make_settings()
+        store.setValue("options/schema", _SETTINGS_SCHEMA)
         store.setValue("options/apply_enabled", self.apply_enabled)
         store.setValue("options/only_empty", self.only_empty)
         store.setValue("options/dry_run", self.dry_run)

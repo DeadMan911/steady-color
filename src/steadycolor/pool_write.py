@@ -32,6 +32,7 @@ from . import bridge
 __all__ = [
     "COMBINED_PRESETS",
     "COMBINED_READBACKS",
+    "PAIR_READBACKS",
     "ICS_GAMMA_PROPERTY",
     "ICS_PROPERTY",
     "PROJECT_ICS",
@@ -68,12 +69,24 @@ SEPARATE_MODE_SETTING: Final[str] = "separateColorSpaceAndGamma"
 # the IG readback taken *while* still in combined mode is stale, the
 # restored separate-mode readback is the truthful one).
 COMBINED_PRESETS: Final[frozenset[str]] = frozenset({"Rec.709 (Scene)", "Rec.2100 HLG", "Rec.2100 ST2084"})
-# Combined-preset target -> (ICS, Input Gamma) read back in a project with
-# separateColorSpaceAndGamma=1 (live-probed 2026-12-14): the HDR presets
-# normalize their ICS readback to the "Rec.2020 (Scene)" preset name.
-COMBINED_READBACKS: Final[dict[str, tuple[str, str]]] = {
-    "Rec.2100 HLG": ("Rec.2020 (Scene)", "Rec.2100 HLG"),
-    "Rec.2100 ST2084": ("Rec.2020 (Scene)", "Rec.2100 ST2084"),
+# Combined-preset target -> accepted (ICS, Input Gamma) states read back in
+# a project with separateColorSpaceAndGamma=1 (live-probed 2026-12-14):
+# writing a preset on a Project clip reads back as "Rec.2020 (Scene)" + HDR
+# gamma, while a clip the Resolve importer already assigned keeps the
+# "Rec.2100 ST2084" naming — both are the same correct pair (probe4).
+COMBINED_READBACKS: Final[dict[str, tuple[tuple[str, str], ...]]] = {
+    "Rec.2100 HLG": (("Rec.2020 (Scene)", "Rec.2100 HLG"),),
+    "Rec.2100 ST2084": (
+        ("Rec.2020 (Scene)", "Rec.2100 ST2084"),
+        ("Rec.2100 ST2084", "Rec.2100 ST2084"),
+    ),
+}
+# Pair target -> (ICS, Input Gamma) read back in a separate-mode project
+# when it differs from the written pair name (live-probed 2026-12-14,
+# probe4: writing "S-Gamut/S-Log2" reads back as "S-Gamut/S-Log" + IG
+# "S-Log2" — Resolve drops the "2" in the separate-mode ICS display).
+PAIR_READBACKS: Final[dict[str, tuple[str, str]]] = {
+    "S-Gamut/S-Log2": ("S-Gamut/S-Log", "S-Log2"),
 }
 
 
