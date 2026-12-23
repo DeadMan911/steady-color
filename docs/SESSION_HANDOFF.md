@@ -1,6 +1,6 @@
 # SESSION HANDOFF — SteadyColor for Resolve
 
-Обновлено: 2026-12-23. Статус: **v1.0.0 STABLE** (см. ниже). Предыдущая: **v0.2.15 STABLE** (гейт compat под PySide6 6.9.3; проверена владельцем 2026-12-14) — публикация через Publisher: GitHub Latest + сайт RU/EN + TG + VK (ссылки/id — `CONTENT_CALENDAR.md` центра, источник правды); **v0.2.13 отозвана везде** (GitHub релиз и тег удалены — 404; TG msg 53 удалён; VK-пост 12 неудаляем community-ключом — recall-комментарий 16). **0.2.14 отозвана** по слову владельца («оставить только свежую»): GitHub релиз+тег удалены (404, локальный тег тоже), TG msg 56 удалён, VK-пост 15 — recall-комментарий 18. Остался только свежий stable 0.2.15 (тег `v0.2.15`, origin). Локально сборки v0.2.9-dev (старый публичный), v0.2.15-dev и v0.2.15 (правило владельца: каждая пересборка = новый номер версии). Гейты зелёные: **141 тест**, ruff check/format, mypy.
+Обновлено: 2026-12-23. Статус: **v1.0.0 STABLE** (см. ниже). Предыдущая: **v0.2.15 STABLE** (гейт compat под PySide6 6.9.3; проверена владельцем 2026-12-14) — публикация через Publisher: GitHub Latest + сайт RU/EN + TG + VK (ссылки/id — `CONTENT_CALENDAR.md` центра, источник правды); **v0.2.13 отозвана везде** (GitHub релиз и тег удалены — 404; TG msg 53 удалён; VK-пост 12 неудаляем community-ключом — recall-комментарий 16). **0.2.14 отозвана** по слову владельца («оставить только свежую»): GitHub релиз+тег удалены (404, локальный тег тоже), TG msg 56 удалён, VK-пост 15 — recall-комментарий 18. Остался только свежий stable 0.2.15 (тег `v0.2.15`, origin). **Очистка репозитория 2026-12-23**: удалены устаревшие dev-теги (v0.1.0-dev … v0.2.9-dev) и их релизы, оставлены только v0.2.15 и v1.0.0 (GitHub), локальные теги удалены, оставлены только v0.2.15 и v1.0.0, старый билд v0.2.9-dev удалён, оставлены только v0.2.15 и v1.0.0 (локально). Локально сборки v0.2.15 и v1.0.0 (правило владельца: каждая пересборка = новый номер версии); старый v0.2.9-dev удалён при очистке. Гейты зелёные: **141 тест**, ruff check/format, mypy.
 Ссылки/статусы публикаций — `CONTENT_CALENDAR.md` центра (источник правды).
 
 ## 2026-12-23 — 1.0.0, ПРИНЯТА владельцем и ОПУБЛИКОВАНА
@@ -34,11 +34,12 @@
 
 ## Что готово (актуальное состояние)
 
-- **Релиз**: https://github.com/DeadMan911/steady-color/releases/tag/v0.2.7-dev
-  (обычный релиз, не prerelease; ассеты `SteadyColor.app.dmg`, `SteadyColor.app.zip`,
-  `SHA256SUMS.txt`; сборка лежит также в `tools/builds/v0.2.7-dev/`,
-  ad-hoc подпись, `codesign --verify` passes). Предыдущие версии (v0.1.0…v0.2.6)
-  локально удалены после бэкапа на QNAP (см. шапку); на GitHub их релизные ассеты сохранены.
+- **Релиз**: https://github.com/DeadMan911/steady-color/releases/tag/v1.0.0
+  (Latest; ассеты `SteadyColor.app.dmg`, `SteadyColor.app.zip`, `SHA256SUMS.txt`;
+  сборка лежит также в `tools/builds/v1.0.0/`, ad-hoc подпись, `codesign --verify`
+  passes). Предыдущий стабильный — v0.2.15. Старые dev-релизы (v0.1.0-dev…v0.2.9-dev)
+  удалены с GitHub 2026-12-23 при очистке; на NAS сохранён их git-bundle.
+  Ветка `feature/graphite-ui` и рабочая копия `*-graphite` удалены.
 - **v0.2.9-dev** — цикл расширения модельного ряда (разведка NAS): DJI-дроны с djmd
   (Mavic 3 Pro, O4P/Avata 2; фикс ложного D-Cinelike), запись `Rec.709` для Panasonic
   Cinelike-D, точная причина skip Sony Cine4; правки по живым пробам на проекте
@@ -178,7 +179,7 @@ docs/version-matrix.md §5.2. Кратко:
 
 ## Как запускать (шпаргалка)
 
-- GUI: открыть `tools/builds/v0.2.9-dev/SteadyColor.app` (или `.dmg`) —
+- GUI: открыть `tools/builds/v1.0.0/SteadyColor.app` (или `.dmg`) —
   Resolve должен быть запущен; первый запуск — ПКМ → «Открыть» из-за ad-hoc подписи.
 - CLI: `PYTHONPATH=src .venv/bin/python -m steadycolor.cli scan|preview|apply|undo`.
 - Гейты: `.venv/bin/python -m pytest -q && ruff check src tests tools && ruff format --check src tests && mypy src`.
