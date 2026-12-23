@@ -1,16 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SteadyColor: the gamut triangle with its white point. Same «Graphite» light, frame and colours as the SteadyTakes 3.0 icon.
+  Full bleed 1024; the squircle mask is applied when the icon is built. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2b3038"/>
-      <stop offset="1" stop-color="#1a1d22"/>
+      <stop offset="0" stop-color="#3b3732"/>
+      <stop offset="0.5" stop-color="#252321"/>
+      <stop offset="1" stop-color="#141312"/>
     </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.3" r="0.6">
+      <stop offset="0" stop-color="#e6d4b1" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#e6d4b1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d9c69f"/>
+    </linearGradient>
+    <linearGradient id="stable" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8cf2be"/><stop offset="1" stop-color="#4bc489"/>
+    </linearGradient>
+    <linearGradient id="unstable" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbc06a"/><stop offset="1" stop-color="#d68f35"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf2df" stop-opacity="0.34"/>
+      <stop offset="0.3" stop-color="#fbf2df" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#fbf2df" stop-opacity="0.04"/>
+    </linearGradient>
+    <radialGradient id="red" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#ff9d8a"/><stop offset="1" stop-color="#dd5747"/></radialGradient>
+    <radialGradient id="green" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#8cf2be"/><stop offset="1" stop-color="#4bc489"/></radialGradient>
+    <radialGradient id="blue" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#a5c8ff"/><stop offset="1" stop-color="#5a8fe0"/></radialGradient>
   </defs>
+
   <rect width="1024" height="1024" fill="url(#bg)"/>
-  <path d="M512 278 L806 746 L218 746 Z"
-        fill="none" stroke="#4a86e8" stroke-width="56"
-        stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="512" cy="278" r="64" fill="#e8574f"/>
-  <circle cx="806" cy="746" r="64" fill="#4ac46f"/>
-  <circle cx="218" cy="746" r="64" fill="#4a8fe0"/>
-  <circle cx="512" cy="590" r="56" fill="#f7f9ff"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <rect x="4" y="4" width="1016" height="1016" rx="180" fill="none" stroke="url(#edge)" stroke-width="8"/>
+
+  <path d="M512 262 L804 758 L220 758 Z" fill="#171615" stroke="url(#ivory)" stroke-width="30" stroke-linejoin="round"/>
+  <path d="M512 262 L512 592 M804 758 L512 592 M220 758 L512 592" fill="none" stroke="#e6d4b1" stroke-width="10" opacity="0.32"/>
+  <circle cx="512" cy="262" r="82" fill="url(#red)"/>
+  <circle cx="804" cy="758" r="82" fill="url(#green)"/>
+  <circle cx="220" cy="758" r="82" fill="url(#blue)"/>
+  <circle cx="512" cy="592" r="58" fill="url(#ivory)"/>
 </svg>

@@ -38,7 +38,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         app.setWindowIcon(QIcon(str(icon)))
     apply_theme(app)
     window = MainWindow()
-    window.resize(1100, 680)
+    window.resize(1280, 760)
     window.show()
     return app.exec()
 

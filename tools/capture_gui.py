@@ -1,7 +1,7 @@
 """Offscreen capture of the real SteadyColor window (v0.1) with a fake pool.
 
 Design/verification artifact: no live Resolve, no writes.  Saves
-``docs/mockups/app_v0_1_<state>.png``.
+``docs/mockups/app_v1_0_<state>.png``.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from PySide6.QtCore import QSettings  # noqa: E402
-from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton  # noqa: E402
+from PySide6.QtWidgets import QApplication, QPushButton, QRadioButton  # noqa: E402
 
 from steadycolor.app.inspector import PANEL_GAP  # noqa: E402
 from steadycolor.app.settings import GuiSettings  # noqa: E402
@@ -208,7 +208,7 @@ def _compose(window: Any, popup: Any, out: Path) -> None:
 
 def _capture(window: Any, app: QApplication, name: str, *, scan: bool = False) -> None:
     if scan:
-        master = window.findChild(QCheckBox, "masterEnable")
+        master = window.findChild(QRadioButton, "modeWrite")
         master.setChecked(True)
         window.findChild(QPushButton, "scanButton").click()
         for _ in range(3):
@@ -255,13 +255,13 @@ def main() -> int:
             settings_store=QSettings(str(workdir / f"settings_{lang}.ini"), QSettings.Format.IniFormat),
             run_async=False,
         )
-        window.resize(1100, 680)
+        window.resize(1280, 760)
         window.show()
         for _ in range(3):
             app.processEvents()
         suffix = "" if lang == "ru" else f"_{lang}"
-        _capture(window, app, f"app_v0_1_idle{suffix}.png")
-        _capture(window, app, f"app_v0_1_scanned{suffix}.png", scan=True)
+        _capture(window, app, f"app_v1_0_idle{suffix}.png")
+        _capture(window, app, f"app_v1_0_scanned{suffix}.png", scan=True)
 
         # select the DJI row → the inspector shows WB / lens from the container
         window._table.selectRow(3)
@@ -269,7 +269,7 @@ def main() -> int:
             app.processEvents()
         inspector = window._inspector
         assert inspector is not None
-        out = ROOT / "docs" / "mockups" / f"app_v0_1_inspector{suffix}.png"
+        out = ROOT / "docs" / "mockups" / f"app_v1_0_inspector{suffix}.png"
         _compose(window, inspector, out)
         window.close()
     return 0

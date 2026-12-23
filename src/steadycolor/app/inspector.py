@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from ..detect.capture_meta import capture_metadata, codec_details, container_brand
 from ..plan import AutocolorRow
 from .i18n import t
-from .theme import SURFACE, TEXT, TEXT_FAINT
+from .theme import SURFACE
 
 __all__ = ["MetadataInspector", "PANEL_GAP", "Y_SLACK", "compute_position"]
 
@@ -131,21 +131,19 @@ class MetadataInspector(QDialog):
         self.setMaximumWidth(430)
         # Tool windows on macOS can come up with the native light background;
         # pin the app theme explicitly.
-        self.setStyleSheet(
-            f"QDialog {{ background: {SURFACE}; color: {TEXT}; }}"
-            f"QLabel {{ color: {TEXT}; }}"
-            f"QLabel.meta {{ color: {TEXT_FAINT}; }}"
-        )
+        self.setObjectName("inspector")
+        self.setStyleSheet(f"QDialog#inspector {{ background: {SURFACE}; }}")
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 14, 16, 12)
         root.setSpacing(8)
 
         self._title = QLabel("")
-        self._title.setProperty("class", "title")
+        self._title.setObjectName("title")
         root.addWidget(self._title)
 
         self._body = QWidget()
+        self._body.setProperty("clear", True)
         self._body_layout = QVBoxLayout(self._body)
         self._body_layout.setContentsMargins(0, 0, 0, 0)
         self._body_layout.setSpacing(6)
@@ -154,11 +152,11 @@ class MetadataInspector(QDialog):
         footer = QHBoxLayout()
         footer.addStretch(1)
         copy = QPushButton(t("Копировать всё"))
-        copy.setObjectName("undoButton")
+        copy.setAutoDefault(False)
         copy.clicked.connect(self._copy_all)
         footer.addWidget(copy)
         close = QPushButton(t("Закрыть"))
-        close.setObjectName("undoButton")
+        close.setAutoDefault(False)
         close.clicked.connect(self.close)
         footer.addWidget(close)
         root.addLayout(footer)
@@ -293,21 +291,23 @@ def _pick(get, keys) -> list[tuple[str, str]]:
 
 def _section_header(text: str) -> QLabel:
     label = QLabel(text)
-    label.setProperty("class", "sectionHeader")
+    label.setObjectName("sectionHeader")
+    label.setContentsMargins(0, 8, 0, 0)
     return label
 
 
 def _pair(key: str, value: str) -> QWidget:
     row = QWidget()
+    row.setProperty("clear", True)
     layout = QHBoxLayout(row)
-    layout.setContentsMargins(12, 0, 0, 0)
+    layout.setContentsMargins(0, 0, 0, 0)
     layout.setSpacing(8)
     key_label = QLabel(key)
-    key_label.setProperty("class", "meta")
-    key_label.setMinimumWidth(110)
+    key_label.setObjectName("meta")
+    key_label.setFixedWidth(136)
     layout.addWidget(key_label)
     value_label = QLabel(value)
-    value_label.setProperty("class", "value")
+    value_label.setObjectName("rowValueText")
     value_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     value_label.setWordWrap(True)
     layout.addWidget(value_label, 1)

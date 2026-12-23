@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (  # noqa: F401
     QComboBox,
     QLabel,
     QPushButton,
+    QRadioButton,
     QTableWidget,
 )
 
@@ -158,6 +159,12 @@ def _check(window: MainWindow, name: str) -> QCheckBox:
     return box
 
 
+def _radio(window: MainWindow, name: str) -> QRadioButton:
+    radio = window.findChild(QRadioButton, name)
+    assert radio is not None
+    return radio
+
+
 def _table(window: MainWindow) -> QTableWidget:
     table = window.findChild(QTableWidget, "previewTable")
     assert table is not None
@@ -167,9 +174,8 @@ def _table(window: MainWindow) -> QTableWidget:
 def test_initial_state_is_safe(qapp: QApplication, tmp_path: Path) -> None:
     window, _clip, _project = _make_window(tmp_path)
 
-    assert not _check(window, "masterEnable").isChecked()
-    assert not _check(window, "onlyEmpty").isEnabled()
-    assert not _check(window, "dryRun").isEnabled()
+    assert _radio(window, "modeReport").isChecked()
+    assert not _radio(window, "modeWrite").isChecked()
     assert not _button(window, "applyButton").isEnabled()
     assert _button(window, "scanButton").isEnabled()
     assert _check(window, "family_canon").isEnabled()
@@ -187,10 +193,38 @@ def test_scan_preview_and_master_gate(qapp: QApplication, tmp_path: Path) -> Non
     assert table.item(0, 3).text() == "S-Gamut3.Cine/S-Log3"
     assert not _button(window, "applyButton").isEnabled()
 
-    master = _check(window, "masterEnable")
-    master.setChecked(True)
-    assert _check(window, "onlyEmpty").isEnabled()
-    assert _check(window, "dryRun").isEnabled()
+    _radio(window, "modeWrite").setChecked(True)
+    assert _button(window, "applyButton").isEnabled()
+    assert window._settings.apply_enabled and not window._settings.dry_run
+    window.close()
+
+
+def test_one_main_button_at_a_time(qapp: QApplication, tmp_path: Path) -> None:
+    window, _clip, _project = _make_window(tmp_path)
+
+    def main_buttons() -> list[QPushButton]:
+        buttons = [window._scan_button, window._apply_button]
+        if window._stack.currentIndex() == 0:
+            buttons.append(window._start.button)
+        return [button for button in buttons if button.property("accent")]
+
+    assert main_buttons() == [window._start.button]
+    _button(window, "scanButton").click()
+    assert main_buttons() == []
+    assert window._mode_note.text()  # says what to choose next
+    _radio(window, "modeWrite").setChecked(True)
+    assert main_buttons() == [window._apply_button]
+    window.close()
+
+
+def test_changed_options_require_a_new_check(qapp: QApplication, tmp_path: Path) -> None:
+    window, clip, _project = _make_window(tmp_path, apply_enabled=True, dry_run=False)
+    _button(window, "scanButton").click()
+    assert _button(window, "applyButton").isEnabled()
+    _check(window, "onlyEmpty").setChecked(True)
+    assert not _button(window, "applyButton").isEnabled()
+    assert clip.calls == []
+    _button(window, "scanButton").click()
     assert _button(window, "applyButton").isEnabled()
     window.close()
 
@@ -245,14 +279,14 @@ def test_language_switch_retranslates(qapp: QApplication, tmp_path: Path) -> Non
     codes = window._language_codes
     assert codes[0] == "system"
     combo.setCurrentIndex(codes.index("ru"))
-    assert _button(window, "scanButton").text() == "Сканировать"
+    assert _button(window, "scanButton").text() == "Проверить медиапул"
     combo.setCurrentIndex(codes.index("en"))  # English
     assert window._settings.language == "en"
-    assert _button(window, "scanButton").text() == "Scan"
-    assert _button(window, "applyButton").text() == "Apply"
+    assert _button(window, "scanButton").text() == "Check media pool"
+    assert _button(window, "applyButton").text() == "Write to Resolve"
     # back to Russian
     combo.setCurrentIndex(codes.index("ru"))
-    assert _button(window, "scanButton").text() == "Сканировать"
+    assert _button(window, "scanButton").text() == "Проверить медиапул"
 
 
 def test_idle_status_reflects_write_state(qapp: QApplication, tmp_path: Path) -> None:
@@ -260,13 +294,13 @@ def test_idle_status_reflects_write_state(qapp: QApplication, tmp_path: Path) ->
     status = lambda window: window.findChild(QLabel, "statusText").text()  # noqa: E731
 
     window, _clip, _project = _make_window(tmp_path)
-    assert "запись отключена" in status(window)
+    assert "ничего не меняет" in status(window)
 
     window, _clip, _project = _make_window(tmp_path, apply_enabled=True, dry_run=True)
-    assert "отчёт без записи" in status(window)
+    assert "ничего не меняет" in status(window)
 
     window, _clip, _project = _make_window(tmp_path, apply_enabled=True, dry_run=False)
-    assert "пишет ICS/IG" in status(window)
+    assert "Запись в проект включена" in status(window)
 
 
 def test_about_button_opens_dialog(qapp: QApplication, tmp_path: Path) -> None:

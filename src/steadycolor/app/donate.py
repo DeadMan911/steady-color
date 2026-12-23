@@ -43,7 +43,7 @@ class DonateDialog(QDialog):
         body.setSpacing(8)
 
         title = QLabel(t("Вам нравится SteadyColor?"), self)
-        title.setObjectName("cardTitle")
+        title.setObjectName("title")
         body.addWidget(title)
         text = QLabel(
             t(

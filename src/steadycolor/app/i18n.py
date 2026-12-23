@@ -21,6 +21,35 @@ LANGUAGES: tuple[tuple[str, str], ...] = (
 )
 
 _en: dict[str, str] = {
+    # window 1.0
+    "ИСТОЧНИК": "SOURCE",
+    "НАЗНАЧЕНИЕ": "DESTINATION",
+    "Правильный цвет для каждой камеры": "The right colour for every camera",
+    "SteadyColor прочитает профиль из самих файлов\nи подготовит медиапул Resolve.": "SteadyColor reads the profile from the files themselves\nand prepares your Resolve media pool.",
+    "Проверка ничего не меняет в проекте.": "Checking changes nothing in the project.",
+    "Проверить медиапул": "Check media pool",
+    "Проверить ещё раз": "Check again",
+    "Что делать с профилями": "What to do with profiles",
+    "Только проверить": "Check only",
+    "Записывать в проект": "Write to the project",
+    "Видеофайлы не изменяются. Запись можно отменить.": "Video files are never changed. Writing can be undone.",
+    "Проверка": "Check",
+    "Запись": "Write",
+    "нужно записать": "to write",
+    "Записать в Resolve": "Write to Resolve",
+    "Отменить запись": "Undo writing",
+    "Параметры изменены. Проверьте медиапул ещё раз.": "Options changed. Check the media pool again.",
+    "Проверка завершена. Проект не изменён.": "Check finished. The project is unchanged.",
+    "Готово. Запись в проект включена, её можно отменить.": "Ready. Writing to the project is on and can be undone.",
+    "Готово. Проверка ничего не меняет в проекте.": "Ready. Checking changes nothing in the project.",
+    "все": "all",
+    "Камеры": "Cameras",
+    "Чтобы записать найденное, выберите «Записывать в проект».": "To write what was found, choose “Write to the project”.",
+    "Resolve настраивает BRAW сам": "Resolve sets up BRAW itself",
+    "Цветовые метки внутри файла": "Colour tags inside the file",
+    "Сейчас в проекте": "In the project now",
+    "Записано камерой": "Recorded by the camera",
+    "Что изменится": "What will change",
     # window chrome
     "SteadyColor for Resolve": "SteadyColor for Resolve",
     "Медиапул": "Media Pool",
@@ -51,7 +80,7 @@ _en: dict[str, str] = {
     "Другой проект автора": "Another project by the author",
     "Закрыть": "Close",
     "Назначение клипам медиапула Input Color Space / Input Gamma по метаданным видеофайла: Sony, Panasonic, DJI, Blackmagic RAW. Запись — только через журнал с откатом; медиафайлы не изменяются.": "Assigns Input Color Space / Input Gamma to media pool clips from video file metadata: Sony, Panasonic, DJI, Blackmagic RAW. Writes go through a ledger with undo; media files are never modified.",
-    "Проверено: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.12": "Verified on: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.12",
+    "Проверено: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.9": "Verified on: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.9",
     # table
     "Файл": "File",
     "ICS": "ICS",
@@ -370,3 +399,8 @@ def t(text: str) -> str:
         if m:
             return render(m)
     return text
+
+
+def t_en(text: str) -> str:
+    """English overlay value of a canonical string (used when switching languages)."""
+    return _en.get(text, text)

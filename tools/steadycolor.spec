@@ -23,7 +23,10 @@ a = Analysis(
     ["steadycolor_app.py"],
     pathex=[os.path.join(_ROOT, "src")],
     binaries=[],
-    datas=[(os.path.join(_ROOT, "src", "steadycolor", "resources", "AppIcon.icns"), "resources")],
+    datas=[
+        (os.path.join(_ROOT, "src", "steadycolor", "resources", "AppIcon.icns"), "resources"),
+        (os.path.join(_ROOT, "src", "steadycolor", "resources", "ui"), "steadycolor/resources/ui"),
+    ],
     hiddenimports=[
         "PySide6.QtCore",
         "PySide6.QtGui",

@@ -35,11 +35,11 @@ class AboutDialog(QDialog):
         layout.setSpacing(10)
 
         title = QLabel("SteadyColor for Resolve")
-        title.setProperty("class", "title")
+        title.setObjectName("title")
         layout.addWidget(title)
 
         version = QLabel(f"v{__version__}")
-        version.setProperty("class", "meta")
+        version.setObjectName("meta")
         layout.addWidget(version)
 
         purpose = QLabel(
@@ -58,19 +58,16 @@ class AboutDialog(QDialog):
         layout.addWidget(self._link(t("Другой проект автора") + " — SteadyTakes", STEADY_TAKES_URL))
 
         layout.addSpacing(6)
-        note = QLabel(
-            t("Проверено: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.12")
-        )
-        note.setProperty("class", "meta")
+        note = QLabel(t("Проверено: macOS 15+ · Apple Silicon · Resolve 19.1+ Studio (RCM v2) · PySide6 6.9"))
+        note.setObjectName("meta")
         note.setWordWrap(True)
         layout.addWidget(note)
 
         copyright_label = QLabel("© 2026 deadman911")
-        copyright_label.setProperty("class", "meta")
+        copyright_label.setObjectName("meta")
         layout.addWidget(copyright_label)
 
         close = QPushButton(t("Закрыть"))
-        close.setObjectName("undoButton")
         close.clicked.connect(self.accept)
         layout.addWidget(close)
 
