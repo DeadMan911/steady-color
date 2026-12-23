@@ -32,7 +32,7 @@ ARCHITECTURE §5). Угадывание запрещено: неизвестны
 
 Задача первого майлстоуна (v0.1 GUI):
 1. PySide6-окно по визуальному контракту (ARCHITECTURE §4, макет
-   `docs/mockups/settings_mockup_v2.png`): тёмная тема Paseo (токены взять из
+   `docs/mockups/settings_mockup_v2.png`, исторический; действующий вид — `app_v1_0_*.png`): тёмная тема Paseo (токены взять из
    gimbal-stability `src/gimbal_stability/app/theme.py` — скопировать как
    `src/steadycolor/app/theme.py` с provenance-заголовком), карточка опций слева
    (мастер-галочка ICS/IG по умолчанию ВЫКЛ; подпункты «только пустые поля» и

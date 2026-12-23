@@ -6,6 +6,27 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
+## [1.0.0] — 2026-12-23
+
+### RU
+- **Новое окно в стиле SteadyTakes 3.0:** слева источник, в центре результат
+  проверки, справа запись; шаги «Медиапул → Проверка → Запись», одна главная
+  кнопка на экране.
+- **Понятный выбор:** «Только проверить» (по умолчанию) или «Записывать в
+  проект» вместо двух галочек. Прежние настройки сохраняются.
+- **Безопаснее:** если после проверки изменить параметры, запись недоступна до
+  новой проверки.
+- Новый значок. Определение профилей, запись и откат не менялись.
+
+### EN
+- **New window in the SteadyTakes 3.0 look:** source on the left, check result
+  in the middle, writing on the right; “Media Pool → Check → Write” steps and
+  one main button at a time.
+- **A clear choice:** “Check only” (default) or “Write to the project” instead
+  of two checkboxes. Existing settings are kept.
+- **Safer:** after changing options, writing is unavailable until a new check.
+- New icon. Profile detection, writing and undo are unchanged.
+
 ## [0.2.15] — 2026-12-14 (STABLE)
 
 ### RU

@@ -1,6 +1,6 @@
 # SteadyColor for Resolve
 
-[![version](https://img.shields.io/badge/version-0.2.15-blue)]()
+[![version](https://img.shields.io/badge/version-1.0.0-blue)]()
 [![platform](https://img.shields.io/badge/platform-macOS%2015%2B%20Apple%20Silicon-black)]()
 [![resolve](https://img.shields.io/badge/DaVinci%20Resolve-19.1%2B%20Studio-9c0)]()
 [![changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-7eaaeb)](CHANGELOG.md)
@@ -17,12 +17,12 @@ guessing, no filename hacks. PySide6 GUI + CLI, ledger with undo.
 ## Скриншоты (реальные, offscreen)
 
 <p>
-  <img src="docs/mockups/app_v0_1_scanned.png" width="49%" alt="RU превью после скана">
-  <img src="docs/mockups/app_v0_1_scanned_en.png" width="49%" alt="EN preview after scan">
+  <img src="docs/mockups/app_v1_0_scanned.png" width="49%" alt="RU превью после скана">
+  <img src="docs/mockups/app_v1_0_scanned_en.png" width="49%" alt="EN preview after scan">
 </p>
 <p>
-  <img src="docs/mockups/app_v0_1_idle.png" width="49%" alt="RU стартовый экран">
-  <img src="docs/mockups/app_v0_1_idle_en.png" width="49%" alt="EN idle">
+  <img src="docs/mockups/app_v1_0_idle.png" width="49%" alt="RU стартовый экран">
+  <img src="docs/mockups/app_v1_0_idle_en.png" width="49%" alt="EN idle">
 </p>
 
 ## Поддержка вендоров
@@ -47,8 +47,8 @@ there (RU+EN).
 
 ## Принципы
 
-- Мастер-выключатель «Применять ICS/IG» выключен по умолчанию; запись — только
-  после явного включения, поверх сухого отчёта.
+- По умолчанию выбрано «Только проверить»; запись — только после выбора
+  «Записывать в проект» и только по свежей проверке.
 - Медиафайлы **никогда** не изменяются — только метаданные пула через
   `SetClipProperty` с guard, журналом и откатом.
 - Неподтверждённые профили не пишутся: честная причина skip в отчёте.
@@ -76,8 +76,8 @@ $PY -m steadycolor.cli undo                       # откат по ledger
 PYTHONPATH=src $PY -m steadycolor.app        # окно настроек (Resolve можно не запускать)
 ```
 
-Мастер-галочка «Применять ICS / IG» по умолчанию выключена: «Сканировать»
-всегда даёт только dry-run превью. Запись включается вручную, журнал
+По умолчанию выбрано «Только проверить»: «Проверить медиапул» ничего не меняет.
+Запись включается выбором «Записывать в проект», журнал
 (`~/.steadycolor/ledger`) позволяет откатить последнее применение.
 
 ## Разработка

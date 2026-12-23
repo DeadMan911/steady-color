@@ -20,7 +20,7 @@ gyro-продуктом размывает и продукт, и тесты, и 
 | Сканер Sony NRT XML (боксы `nrtm`/`meta`) | `sony_nrt.py` @ 0314d77 | `src/steadycolor/detect/sony_scan.py` (vendor) | детект gamma/primaries без exiftool, <10 мс/файл |
 | Планировщик авто-цвета (only-empty, skip-reasons) | `pool_autocolor.py` @ 0314d77 | `src/steadycolor/plan.py` (переработан под реестр вендоров) | семантика v1, утверждённая комитетом |
 | Протокол живой проверки API | `reports/RESEARCH-RESOLVE-METADATA-2026-12-07.md` + аддендум 2026-12-08 | `docs/RESOLVE-WRITE-API-PROTOCOL.md` | факты: ключи, mode-switch, guard, ledger |
-| Макет интерфейса (две карточки, гейтинг подпунктов) | макет v2 (offscreen-рендер темы SteadyTakes) | `docs/mockups/settings_mockup_v2.png` | визуальный контракт GUI |
+| Макет интерфейса (две карточки, гейтинг подпунктов) | макет v2 (offscreen-рендер темы SteadyTakes) | `docs/mockups/settings_mockup_v2.png` | исторический макет; действующий вид — `docs/mockups/app_v1_0_*.png` (1.0.0) |
 | Паттерны: mock-транспорт в тестах, dry-run-first, ledger/revert, QSettings-гейтинг | тесты/код SteadyTakes | tests/, будущий GUI | одинаковый интерфейс и дисциплина |
 
 ## 3. Что НЕ перенесено (drop) и почему
