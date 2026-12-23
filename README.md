@@ -35,7 +35,8 @@ guessing, no filename hacks. PySide6 GUI + CLI, ledger with undo.
 | Blackmagic RAW | слейт в `moov/meta` | не пишем — Resolve ставит поколение сам | ✅ проверено живьём |
 | colr/CICP | ISO 23001-8 + QuickTime `colr` (`nclc`/`nclx`) | `Rec.2020 (Scene)` для Rec.2020 SDR; прочие пары — skip с причиной | ✅ **проверено живьём** (iPhone HDR-образец, 2026-12-08) |
 
-Canon / Fujifilm — ждут живых образцов (T2, выключены в GUI). Insta360 (X4, Go 3S) и
+Canon: MP4 с EOS R5 Mark II и C80 (`uuid/CNOP`) → `Canon Cinema Gamut/Canon Log 2|3`; CRM — Canon Log 2 по
+расширению (см. CHANGELOG). Fujifilm ждёт живых образцов. Insta360 (X4, Go 3S) и
 старые DJI-дроны (Air 2/2S, Mavic 2 Pro, Mini 3 Pro) — в контейнерах нет цветовых
 метаданных, честный skip; подробности — `reports/CAMERA-EXPANSION-RESEARCH-2026-12-12.md`.
 
@@ -55,6 +56,8 @@ there (RU+EN).
 - Переключение RU/EN в один клик; сборка проверяет собственную кодовую
   подпись и блокирует запись при повреждении бандла.
 - Связанный проект автора: [SteadyTakes](https://steadytakes.com).
+- Guide: [Which Input Color Space to choose in DaVinci Resolve](https://steadytakes.com/en/log-color-resolve.html)
+  · [по-русски](https://steadytakes.com/log-color-resolve.html).
 
 ## Быстрый старт (CLI)
 
