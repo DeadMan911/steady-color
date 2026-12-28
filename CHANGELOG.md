@@ -6,6 +6,22 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
+## [1.0.1] — 2026-12-28
+
+### RU
+- **Установщик/DMG в стиле SteadyTakes:** тёмный графитовый фон с
+  скан-лучом, крупные иконки 160 pt, окно 900×680 без прокрутки, двуязычная
+  инструкция (`УСТАНОВКА-INSTALL.html`) внутри образа. Компоновка и фон
+  идентичны DMG SteadyTakes/SteadyCard. Определение профилей, запись и
+  откат не менялись.
+
+### EN
+- **SteadyTakes-style installer/DMG:** dark graphite background with the
+  scan beam, large 160 pt icons, a 900×680 window with no scrolling, and a
+  bilingual instructions file (`УСТАНОВКА-INSTALL.html`) inside the image.
+  Layout and background match the SteadyTakes/SteadyCard DMG. Profile
+  detection, writing and undo are unchanged.
+
 ## [1.0.0] — 2026-12-23
 
 ### RU

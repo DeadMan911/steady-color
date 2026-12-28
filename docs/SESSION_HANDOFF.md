@@ -15,6 +15,14 @@
 - Сборка `tools/builds/v1.0.0/`, DMG sha256 `aff05d9e…6a07e2c0`; 143 теста, minos ≤ 12.0, подпись ad-hoc.
 - Не проверено: живой Resolve. Снимки окна: `tools/capture_gui.py` → `docs/mockups/app_v1_0_*.png`.
 
+## 2026-12-28 — 1.0.1, установщик/DMG в стиле SteadyTakes (собран локально, не публиковался)
+
+- Версия 1.0.1 (`pyproject.toml`, `src/steadycolor/app/version.py`); код в `main`, тег не проставлен.
+- Установщик/DMG переведён на стиль SteadyTakes Build 204 / D57 (как в SteadyCard 1.0.1):
+  тёмный графитовый фон 900×652 + `@2x` (`tools/make_dmg_background.py`, за коммитами `tools/dmg_background.png`, `tools/dmg_background@2x.png`), иконки 160 pt, текст 15 pt, окно 900×680 без прокрутки; `SteadyColor.app` {230,260}, `Applications` {670,260}, гайд `УСТАНОВКА-INSTALL.html` {450,500}.
+- `tools/build_dmg.py` переработан: выделенный UDRW-образ → AppleScript-разметка Finder (сохраняет `.DS_Store`) → сжатый UDZO; при каждом запуске отмонтируется старый образ с таким же volname (урок SteadyTakes b210); проверяется наличие `.DS_Store` после разметки; `SHA256SUMS.txt` пересчитывается для zip + dmg.
+- Гейты: `hdiutil verify` → VALID; DMG содержит `.background/*.png` + `.DS_Store`; zip, `.app`, `SHA256SUMS.txt` в `tools/builds/v1.0.1/`; ad-hoc подпись остаётся, нотаризация — в бэклоге (пункт 8).
+
 ## Что изменилось после v0.2.0-dev (сессии 08–10.12)
 
 - **v0.2.1-dev** — DMG-упаковка с двуязычной HTML-инструкцией установки
