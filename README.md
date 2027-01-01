@@ -92,6 +92,36 @@ $PY -m mypy src
 $PY tools/sync_core.py --check     # дрейф vendor-кода относительно канона
 ```
 
+## Сборка DMG: подпись Developer ID и нотаризация
+
+Штатный релизный флоу — `tools/build_app.py` → `tools/build_dmg.py`. Подпись и
+нотаризация встроены в `tools/build_dmg.py` (helper `tools/apple_notarize.py`,
+entitlements `tools/entitlements.plist`, стандарт
+`Publisher/docs/MACOS-SIGNING-NOTARIZATION.md`):
+
+```bash
+.venv/bin/python tools/build_app.py
+.venv/bin/python tools/build_dmg.py      # подпись .app и DMG + нотаризация Apple (нужен VPN)
+
+# локально без обращения к Apple (подпись Developer ID, без нотаризации):
+STEADYCOLOR_SKIP_NOTARIZE=1 .venv/bin/python tools/build_dmg.py
+# локально совсем как раньше (без Developer ID, ad-hoc подпись PyInstaller):
+STEADYCOLOR_SKIP_SIGN=1 .venv/bin/python tools/build_dmg.py
+```
+
+- Identity: автоопределение `security find-identity -v -p basic`
+  (`Developer ID Application:`) или `STEADYCOLOR_APP_SIGN_IDENTITY="Developer ID Application: … (TEAMID)"`.
+- Профиль нотаризации: `STEADYCOLOR_NOTARY_PROFILE` (по умолчанию `AC_NOTARY`,
+  один раз `xcrun notarytool store-credentials AC_NOTARY`).
+- `.app` подписывается внутри-наружу (все Mach-O, вложенные frameworks/bundles,
+  внешний bundle) с hardened runtime, `--timestamp` и entitlements; DMG
+  подписывается тем же identity, затем `notarytool submit --wait` → `status: Accepted`
+  → `stapler staple` → `stapler validate`.
+- Если identity нет — предупреждение и unsigned-сборка как раньше. Если профиль
+  недоступен — предупреждение, DMG подписан, но не нотаризован. Если профиль
+  доступен, а нотаризация/степлинг/проверка упали — сборка завершается с ошибкой
+  (fail-closed), прежний DMG не перезаписывается.
+
 Публикация — только после ручной приёмки владельца.
 
 ## Лицензия / License

@@ -12,6 +12,22 @@ Layout follows SteadyTakes Build 204 / D57 (same as SteadyCard 1.0.1):
   bilingual guide ``УСТАНОВКА-INSTALL.html`` below at {450, 500};
 - writable UDRW image → Finder AppleScript layout (``.DS_Store``) → UDZO.
 
+Developer ID signing + notarization (standard Publisher/docs/MACOS-SIGNING-NOTARIZATION.md):
+- the .app is signed inside-out (every Mach-O, nested frameworks/bundles, outer
+  bundle) with "Developer ID Application" + hardened runtime + secure timestamp,
+  entitlements from ``tools/entitlements.plist``;
+- ``hdiutil verify`` runs before signing; the DMG is signed with the same
+  identity, submitted to ``xcrun notarytool submit --wait`` (must report
+  ``status: Accepted``), stapled and validated (``stapler staple``/``validate``);
+  a notarization failure exits non-zero (fail-closed);
+- identity: ``STEADYCOLOR_APP_SIGN_IDENTITY`` env, else auto-detected via
+  ``security find-identity -v -p basic`` ("Developer ID Application:");
+  notary profile: ``STEADYCOLOR_NOTARY_PROFILE`` (default ``AC_NOTARY``);
+- local/offline opt-outs: ``STEADYCOLOR_SKIP_NOTARIZE=1`` (signed, no Apple
+  upload) and ``STEADYCOLOR_SKIP_SIGN=1`` (unsigned, previous behavior);
+- no identity found → warning + unsigned build; no notary profile → warning +
+  signed but not notarized.
+
 Prerequisite: ``tools/build_app.py`` has produced ``SteadyColor.app``.
 Usage: .venv/bin/python tools/build_dmg.py
 """
@@ -19,13 +35,20 @@ Usage: .venv/bin/python tools/build_dmg.py
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import apple_notarize  # noqa: E402
+
+DEFAULT_NOTARY_PROFILE = apple_notarize.DEFAULT_NOTARY_PROFILE
 GUIDE = ROOT / "tools" / "dmg_install_guide.html"
 GUIDE_NAME = "УСТАНОВКА-INSTALL.html"
 BACKGROUND_1X = ROOT / "tools" / "dmg_background.png"
@@ -106,6 +129,75 @@ def _detach(mount: str) -> None:
     subprocess.run(["hdiutil", "detach", mount, "-force"], capture_output=True, check=False)
 
 
+def sign_app_if_identity(app: Path, env: Mapping[str, str]) -> str | None:
+    """Sign ``app`` with a Developer ID Application identity when available.
+
+    Returns the identity used, or ``None`` when signing is skipped locally
+    (``STEADYCOLOR_SKIP_SIGN=1``) or no identity is found (warning, unsigned as
+    before). Signing errors propagate as ``apple_notarize.SignError``.
+    """
+    if env.get("STEADYCOLOR_SKIP_SIGN", "0") == "1":
+        print("подпись пропущена (STEADYCOLOR_SKIP_SIGN=1): сборка без Developer ID", file=sys.stderr)
+        return None
+    identity = env.get("STEADYCOLOR_APP_SIGN_IDENTITY") or apple_notarize.find_identity()
+    if not identity:
+        print(
+            "warning: no Developer ID Application identity found; building unsigned (local only)",
+            file=sys.stderr,
+        )
+        return None
+    print(f"подпись приложения (Developer ID): {identity}")
+    apple_notarize.sign_app(app, identity)
+    return identity
+
+
+def finalize_dmg(dmg: Path, identity: str | None, env: Mapping[str, str]) -> bool:
+    """Verify the DMG, sign it and (unless skipped) notarize + staple it.
+
+    Fail-closed: signing, notarization (non-Accepted status / non-zero exit),
+    stapling and validation errors raise, so ``main`` exits non-zero. Returns
+    True only when the DMG was notarized + stapled.
+    """
+    verify = subprocess.run(
+        ["hdiutil", "verify", "-quiet", str(dmg)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if verify.returncode != 0:
+        raise RuntimeError(f"hdiutil verify failed: {(verify.stderr or verify.stdout).strip()}")
+    if identity is None:
+        return False
+    print(f"подпись DMG (Developer ID): {identity}")
+    apple_notarize.sign_dmg(dmg, identity)
+    if env.get("STEADYCOLOR_SKIP_NOTARIZE", "0") == "1":
+        print(
+            "нотаризация пропущена (STEADYCOLOR_SKIP_NOTARIZE=1): DMG подписан, но не нотаризован",
+            file=sys.stderr,
+        )
+        return False
+    profile = env.get("STEADYCOLOR_NOTARY_PROFILE") or DEFAULT_NOTARY_PROFILE
+    if not apple_notarize.profile_available(profile):
+        print(
+            f"warning: notary profile '{profile}' is not configured; DMG is signed but NOT notarized",
+            file=sys.stderr,
+        )
+        return False
+    print(f"нотаризация DMG (профиль: {profile})…")
+    apple_notarize.notarize(dmg, profile)
+    verify = subprocess.run(
+        ["hdiutil", "verify", "-quiet", str(dmg)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if verify.returncode != 0:
+        raise RuntimeError(
+            f"hdiutil verify after notarization failed: {(verify.stderr or verify.stdout).strip()}"
+        )
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     _ = list(sys.argv[1:] if argv is None else argv)
     ver = version()
@@ -118,6 +210,12 @@ def main(argv: list[str] | None = None) -> int:
         if not asset.is_file():
             print(f"нет ассета установщика: {asset}", file=sys.stderr)
             return 1
+    env = dict(os.environ)
+    try:
+        identity = sign_app_if_identity(app, env)
+    except (apple_notarize.SignError, subprocess.SubprocessError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     volume_name = f"SteadyColor for Resolve {ver}"
     dmg_out = builds / "SteadyColor.app.dmg"
     zip_out = builds / "SteadyColor.app.zip"
@@ -195,6 +293,7 @@ def main(argv: list[str] | None = None) -> int:
             _detach(mount_point)
         shutil.rmtree(stage, ignore_errors=True)
 
+    notarized = False
     try:
         subprocess.run(
             [
@@ -211,9 +310,15 @@ def main(argv: list[str] | None = None) -> int:
             check=True,
             stdout=subprocess.DEVNULL,
         )
+        # Verify, sign and notarize the temporary image before it replaces the
+        # final artifact: a failed notarization leaves no broken DMG behind.
+        notarized = finalize_dmg(out_tmp, identity, env)
         if dmg_out.exists():
             dmg_out.unlink()
         shutil.move(str(out_tmp), dmg_out)
+    except (apple_notarize.SignError, RuntimeError, subprocess.SubprocessError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     finally:
         shutil.rmtree(rw_dir, ignore_errors=True)
 
@@ -224,6 +329,12 @@ def main(argv: list[str] | None = None) -> int:
     lines = [f"{sha256(zip_out)}  SteadyColor.app.zip", f"{sha256(dmg_out)}  SteadyColor.app.dmg"]
     (builds / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"готово: {dmg_out}")
+    if notarized:
+        print("подпись: Developer ID, нотаризация: Accepted + stapled")
+    elif identity:
+        print("подпись: Developer ID, нотаризация: НЕТ (локальная сборка)")
+    else:
+        print("подпись: нет (unsigned/ad-hoc, локальная сборка)")
     print(f"хэши: {builds / 'SHA256SUMS.txt'}")
     return 0
 

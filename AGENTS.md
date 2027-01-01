@@ -58,6 +58,12 @@
   `hdiutil create -srcfolder` запрещён — первая DMG 0.2.15 случайно вышла так
   (исправлено перепаковкой штатным скриптом, ассет на релизе заменён; бинарь
   приложения не менялся). Полный флоу: `build_app.py` → `build_dmg.py`.
+- Подпись/нотаризация встроены в `tools/build_dmg.py` (`tools/apple_notarize.py`,
+  `tools/entitlements.plist`): Developer ID Application + hardened runtime + timestamp,
+  DMG notarytool submit/staple/validate; env `STEADYCOLOR_APP_SIGN_IDENTITY`,
+  `STEADYCOLOR_NOTARY_PROFILE` (default `AC_NOTARY`), локально
+  `STEADYCOLOR_SKIP_NOTARIZE=1` / `STEADYCOLOR_SKIP_SIGN=1`; ошибка нотаризации —
+  fail-closed. Стандарт: `Publisher/docs/MACOS-SIGNING-NOTARIZATION.md`.
 - **Штатные сборочные скрипты не обходить никогда** — ни одной ручной заменой
   «побыстрее» (прямое указание владельца 2026-12-14 после ручного DMG в обход
   `build_dmg.py`). Только canonical-флоу проекта, без исключений.
