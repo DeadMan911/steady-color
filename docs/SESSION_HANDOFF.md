@@ -1,5 +1,31 @@
 # SESSION HANDOFF — SteadyColor for Resolve
 
+## 2027-01-01 — SteadyColor 1.0.1: подписана Developer ID, нотаризована Apple (собран, передан в Publisher)
+
+- Версия 1.0.1 (ранее не публиковалась; функции не менялись). Сборка: `tools/build_dmg.py` (без SKIP-переменных):
+  - приложение подписано Developer ID Application + hardened runtime + timestamp + entitlements,
+    нотаризовано Apple (zip) → `Accepted`, stapled и validate (`submission id 6bc1223f-a9de-4b56-b78e-c571fd8c055f`);
+  - DMG подписан Developer ID, нотаризован → `Accepted`, stapled и validate (`submission id 1c48a59b-e9b3-483c-8608-3cb8c733295f`).
+- В `tools/build_dmg.py`/`tools/apple_notarize.py` добавлена нотаризация+staple самого приложения
+  (`notarize_app`, `finalize_app`, fail-closed) — чтобы `SteadyColor.app.zip` содержал notarized+stapled .app;
+  Finder-раскладка повторно скрывает панели и подтверждает bounds 900×680 после `update` (правило 27).
+- Фон DMG: подпись только EN `Drag to Applications` под стрелкой и рамки-карточки 168×168 вокруг иконок
+  (`tools/make_dmg_background.py`, перегенерированы PNG; как SteadyTakes b234 — подписи ниже линий рамок).
+- Гайд `tools/dmg_install_guide.html` (RU/EN, как SteadyCard 74b3caa): «Перетащите в „Программы“ → откройте
+  SteadyColor из „Программ“ — готово» (+ при первом запуске macOS может спросить подтверждение — нажмите «Открыть»);
+  без правого клика/Gatekeeper/ad-hoc/xattr/Терминал; сведения про Resolve сохранены.
+  README (бейдж 1.0.1, установка, подпись) и CHANGELOG [1.0.1] обновлены.
+- Артефакты `tools/builds/v1.0.1/`: `SteadyColor.app.dmg` 34 330 675 Б sha256
+  `fe5ee36db1e033f7f149f16c4ad1758ba7cfc40c2104c4ad612bca885d8d6cf9`; `SteadyColor.app.zip` 34 342 341 Б sha256
+  `ec947dbade44b312d559c1d32dfb9e72e602f7ce8e40d5b161fca50a28ea3521`; `SHA256SUMS.txt` обновлён.
+- Проверки: pytest 173 passed; ruff check/format, mypy clean; `codesign --verify --deep --strict` PASS (app и app из zip);
+  `spctl` app/DMG/app из zip — `accepted`, `source=Notarized Developer ID`; `stapler validate` PASS (app, DMG, app из zip);
+  `hdiutil verify` VALID; minos 41 Mach-O max 12.0 (≤ macOS 15+); запуск копии с `com.apple.quarantine` — OK (Open + App Translocation);
+  DMG-окно в Finder: bounds 213,100,1113,780 (900×680), statusbar/toolbar/pathbar=false, icon 160, text 15, позиции
+  230,260 / 670,260 / 450,500; скриншот `Content/steadycolor/github/2027-01-01/dmg-window.png`. Resolve не трогали (не подключались).
+- Staging/handoff: `Content/steadycolor/github/2027-01-01/` (`PUBLISH-HANDOFF.md`, `RELEASE-NOTES-v1.0.1.md`);
+  публикация передана агенту центра Publisher.
+
 ## 2027-01-01 — подпись Developer ID и нотаризация в build_dmg.py
 
 - `tools/apple_notarize.py` (helper: поиск identity `security find-identity -v -p basic`, подпись .app внутри-наружу с hardened runtime/`--timestamp`/entitlements, подпись DMG, `notarytool submit --wait` → `status: Accepted` → `stapler staple/validate`, fail-closed) и `tools/entitlements.plist` (`allow-unsigned-executable-memory`, `disable-library-validation`).
@@ -188,14 +214,14 @@ docs/version-matrix.md §5.2. Кратко:
 6. DJI Pocket 3: WB/объектив из djmd frame metadata.
 7. Canon / Fujifilm — образцы (на исследованных NAS их нет); Sony Cine4 с
    примарисами BT.709 — живой образец для возможной пары (отчёт §8.2).
-8. Developer ID / нотаризация (DMG-упаковка готова, сейчас ad-hoc подпись).
+8. ~~Developer ID / нотаризация~~ — сделано 2027-01-01 (1.0.1: app + DMG подписаны и нотаризованы).
 9. Windows-порт (последним, по §11).
 10. i18n: перейти от строковых ключей к константам + CI-проверка полноты перевода.
 
 ## Как запускать (шпаргалка)
 
-- GUI: открыть `tools/builds/v1.0.0/SteadyColor.app` (или `.dmg`) —
-  Resolve должен быть запущен; первый запуск — ПКМ → «Открыть» из-за ad-hoc подписи.
+- GUI: открыть `tools/builds/v1.0.1/SteadyColor.app` (или `.dmg`) —
+  Resolve должен быть запущен; сборка подписана Developer ID и нотаризована Apple.
 - CLI: `PYTHONPATH=src .venv/bin/python -m steadycolor.cli scan|preview|apply|undo`.
 - Гейты: `.venv/bin/python -m pytest -q && ruff check src tests tools && ruff format --check src tests && mypy src`.
 - Сборка новой версии: поднять версию в `src/steadycolor/app/version.py` (+`pyproject.toml`,

@@ -26,7 +26,7 @@ OUT_2X = ROOT / "tools" / "dmg_background@2x.png"
 
 W, H = 900, 652
 NAME = "SteadyColor"
-CAPTION = "Drag to Applications  ·  Перетащите в Applications"
+CAPTION = "Drag to Applications"
 SF = "/System/Library/Fonts/SFNS.ttf"
 
 FG = (247, 243, 234)
@@ -116,10 +116,12 @@ def build(scale: int) -> Image.Image:
             lpx[x, y] = (*colour, round(255 * alpha))
     img.alpha_composite(line, (0, 0))
 
-    # Two rounded drop-target cards behind the Finder icons.
+    # Two rounded drop-target frames around the Finder icons: 168x168 pt
+    # centred on the icon positions {230,260} / {670,260}, so Finder's labels
+    # sit below the frame lines (owner 2026-12-29 / SteadyTakes b234).
     for cx in (230, 670):
-        card_w, card_h, radius = 216 * s, 216 * s, 26 * s
-        x0, y0 = (cx - 108) * s, 152 * s
+        card_w, card_h, radius = 168 * s, 168 * s, 22 * s
+        x0, y0 = (cx - 84) * s, (260 - 84) * s
         card = _vertical_gradient(round(card_w), round(card_h), [(0.0, "#312e2b"), (1.0, "#211f1e")])
         card = card.convert("RGBA")
         mask = Image.new("L", card.size, 0)
@@ -207,10 +209,11 @@ def build(scale: int) -> Image.Image:
     text_y = centre_y - (bbox[1] + bbox[3]) / 2
     draw.text((x + icon_size + gap, text_y), NAME, font=font, fill=FG)
 
-    # Drag caption (same place and colour as SteadyTakes Build 204).
+    # Drag caption: EN only, right under the beam arrow between the two cards
+    # (owner 2026-12-29, rule 27; SteadyTakes b234 layout).
     cap_font = _font(round(16 * s), 400)
     cap_w = cap_font.getlength(CAPTION)
-    draw.text(((w - cap_w) / 2, 402 * s), CAPTION, font=cap_font, fill=_hex("#b9b3a9"))
+    draw.text(((w - cap_w) / 2, 300 * s), CAPTION, font=cap_font, fill=_hex("#b9b3a9"))
 
     return img.convert("RGB").resize((W * scale, H * scale), Image.Resampling.LANCZOS)
 

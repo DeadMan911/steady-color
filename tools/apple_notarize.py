@@ -18,6 +18,7 @@ Subcommands:
     sign-dmg <out.dmg> --identity ID        sign the disk image
     profile-available --profile NAME        exit 0 if the notary profile works
     notarize <artifact> --profile NAME      submit --wait, staple, validate
+    notarize-app <App.app> --profile NAME   notarize the app (zipped), staple + validate
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import plistlib
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -201,11 +203,13 @@ def profile_available(profile: str) -> bool:
     return proc.returncode == 0
 
 
-def notarize(artifact: Path, profile: str) -> None:
-    """Submit --wait, require ``status: Accepted``, staple and validate (fail-closed)."""
-    artifact = artifact.resolve()
-    if not artifact.is_file():
-        raise SignError(f"artifact not found: {artifact}")
+def _submission_id(output: str) -> str | None:
+    match = re.search(r"\bid:\s*([0-9a-fA-F-]{36})", output)
+    return match.group(1) if match else None
+
+
+def _submit_and_wait(artifact: Path, profile: str) -> str | None:
+    """Submit ``artifact`` to notarytool, require Accepted, return submission id."""
     proc = _run(
         ["xcrun", "notarytool", "submit", str(artifact), "--keychain-profile", profile, "--wait"],
         timeout=3600,
@@ -213,24 +217,63 @@ def notarize(artifact: Path, profile: str) -> None:
     output = (proc.stdout or "") + (proc.stderr or "")
     print(output, end="" if output.endswith("\n") else "\n")
     if proc.returncode != 0 or not re.search(r"status:\s*Accepted", output):
-        match = re.search(r"\bid:\s*([0-9a-fA-F-]{36})", output)
-        if match:
+        sub_id = _submission_id(output)
+        if sub_id:
             log = _run(
-                ["xcrun", "notarytool", "log", match.group(1), "--keychain-profile", profile],
+                ["xcrun", "notarytool", "log", sub_id, "--keychain-profile", profile],
                 timeout=180,
             )
             if log.stdout or log.stderr:
                 print("--- notary log ---", file=sys.stderr)
                 print((log.stdout or "") + (log.stderr or ""), file=sys.stderr)
         raise SignError(f"notarization failed for {artifact}")
+    return _submission_id(output)
 
-    staple = _run(["xcrun", "stapler", "staple", str(artifact)], timeout=300)
+
+def _staple_and_validate(target: Path) -> None:
+    staple = _run(["xcrun", "stapler", "staple", str(target)], timeout=300)
     if staple.returncode != 0:
         raise SignError(f"stapler staple failed: {(staple.stderr or staple.stdout).strip()}")
-    validate = _run(["xcrun", "stapler", "validate", str(artifact)], timeout=300)
+    validate = _run(["xcrun", "stapler", "validate", str(target)], timeout=300)
     if validate.returncode != 0:
         raise SignError(f"stapler validate failed: {(validate.stderr or validate.stdout).strip()}")
     print(validate.stdout.strip())
+
+
+def notarize(artifact: Path, profile: str) -> str | None:
+    """Submit --wait, require ``status: Accepted``, staple and validate (fail-closed).
+
+    Returns the Apple submission id when present in the notarytool output.
+    """
+    artifact = artifact.resolve()
+    if not artifact.is_file():
+        raise SignError(f"artifact not found: {artifact}")
+    submission_id = _submit_and_wait(artifact, profile)
+    _staple_and_validate(artifact)
+    return submission_id
+
+
+def notarize_app(app: Path, profile: str) -> str | None:
+    """Notarize a signed .app bundle (submitted as a zip), then staple/validate it.
+
+    Apple's notary service accepts a zip containing the bundle; the ticket is
+    stapled to the .app itself so the app stays notarized when distributed as
+    a standalone zip. Returns the Apple submission id when present.
+    """
+    app = app.resolve()
+    if not app.is_dir():
+        raise SignError(f"app bundle not found: {app}")
+    with tempfile.TemporaryDirectory(prefix="steadycolor-notarize-") as tmp:
+        zpath = Path(tmp) / f"{app.name}.zip"
+        ditto = _run(
+            ["ditto", "-c", "-k", "--keepParent", str(app), str(zpath)],
+            timeout=900,
+        )
+        if ditto.returncode != 0:
+            raise SignError(f"ditto failed for {app}: {(ditto.stderr or ditto.stdout).strip()}")
+        submission_id = _submit_and_wait(zpath, profile)
+    _staple_and_validate(app)
+    return submission_id
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -248,6 +291,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--profile", default=os.environ.get("STEADYCOLOR_NOTARY_PROFILE", DEFAULT_NOTARY_PROFILE))
 
     p = sub.add_parser("notarize")
+    p.add_argument("path")
+    p.add_argument("--profile", default=os.environ.get("STEADYCOLOR_NOTARY_PROFILE", DEFAULT_NOTARY_PROFILE))
+
+    p = sub.add_parser("notarize-app")
     p.add_argument("path")
     p.add_argument("--profile", default=os.environ.get("STEADYCOLOR_NOTARY_PROFILE", DEFAULT_NOTARY_PROFILE))
 
@@ -270,6 +317,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if profile_available(args.profile) else 1
         if args.cmd == "notarize":
             notarize(Path(args.path), args.profile)
+            print(f"Notarized + stapled: {args.path}")
+            return 0
+        if args.cmd == "notarize-app":
+            notarize_app(Path(args.path), args.profile)
             print(f"Notarized + stapled: {args.path}")
             return 0
     except (SignError, subprocess.TimeoutExpired, OSError) as exc:

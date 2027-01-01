@@ -1,6 +1,6 @@
 # SteadyColor for Resolve
 
-[![version](https://img.shields.io/badge/version-1.0.0-blue)]()
+[![version](https://img.shields.io/badge/version-1.0.1-blue)]()
 [![platform](https://img.shields.io/badge/platform-macOS%2015%2B%20Apple%20Silicon-black)]()
 [![resolve](https://img.shields.io/badge/DaVinci%20Resolve-19.1%2B%20Studio-9c0)]()
 [![changelog](https://img.shields.io/badge/changelog-CHANGELOG.md-7eaaeb)](CHANGELOG.md)
@@ -13,6 +13,11 @@ guessing, no filename hacks. PySide6 GUI + CLI, ledger with undo.
 метаданным видеофайла (гамма/гамут съёмки), мульти-вендорно, без угадывания.
 Выделен из gimbal-stability (SteadyTakes) 2026-12-08: цветовые метаданные —
 домен многих камер, а не гироскопов. Анализ разделения: `docs/ARCHITECTURE.md`.
+
+**Установка:** скачайте `SteadyColor.app.dmg` из последнего релиза, перетащите
+**SteadyColor.app** в папку «Программы» (Applications) и откройте SteadyColor из
+«Программ». При первом запуске macOS может спросить подтверждение — нажмите
+«Открыть». Приложение и образ подписаны Developer ID и нотаризованы Apple.
 
 ## Скриншоты (реальные, offscreen)
 
@@ -105,7 +110,7 @@ entitlements `tools/entitlements.plist`, стандарт
 
 # локально без обращения к Apple (подпись Developer ID, без нотаризации):
 STEADYCOLOR_SKIP_NOTARIZE=1 .venv/bin/python tools/build_dmg.py
-# локально совсем как раньше (без Developer ID, ad-hoc подпись PyInstaller):
+# локально совсем без подписи (unsigned-сборка):
 STEADYCOLOR_SKIP_SIGN=1 .venv/bin/python tools/build_dmg.py
 ```
 
@@ -114,13 +119,17 @@ STEADYCOLOR_SKIP_SIGN=1 .venv/bin/python tools/build_dmg.py
 - Профиль нотаризации: `STEADYCOLOR_NOTARY_PROFILE` (по умолчанию `AC_NOTARY`,
   один раз `xcrun notarytool store-credentials AC_NOTARY`).
 - `.app` подписывается внутри-наружу (все Mach-O, вложенные frameworks/bundles,
-  внешний bundle) с hardened runtime, `--timestamp` и entitlements; DMG
-  подписывается тем же identity, затем `notarytool submit --wait` → `status: Accepted`
-  → `stapler staple` → `stapler validate`.
-- Если identity нет — предупреждение и unsigned-сборка как раньше. Если профиль
-  недоступен — предупреждение, DMG подписан, но не нотаризован. Если профиль
-  доступен, а нотаризация/степлинг/проверка упали — сборка завершается с ошибкой
-  (fail-closed), прежний DMG не перезаписывается.
+  внешний bundle) с hardened runtime, `--timestamp` и entitlements; затем
+  приложение нотаризуется (отправляется zip-архивом), степлится и проверяется
+  (`stapler staple`/`validate`) — поэтому копия приложения внутри `SteadyColor.app.zip`
+  тоже нотаризована и stapled.
+- DMG подписывается тем же identity, проходит `notarytool submit --wait` →
+  `status: Accepted` → `stapler staple` → `stapler validate`; `hdiutil verify`
+  выполняется до и после операции.
+- Если identity нет — предупреждение и unsigned-сборка. Если профиль
+  недоступен — предупреждение, артефакты подписаны, но не нотаризованы. Если
+  профиль доступен, а нотаризация/степлинг/проверка упали — сборка завершается
+  с ошибкой (fail-closed), прежний DMG не перезаписывается.
 
 Публикация — только после ручной приёмки владельца.
 

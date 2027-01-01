@@ -6,21 +6,33 @@ versions match GitHub releases (tags). Every release updates this file.
 
 ## [Unreleased / В разработке]
 
-## [1.0.1] — 2026-12-28
+## [1.0.1] — 2027-01-01
 
 ### RU
 - **Установщик/DMG в стиле SteadyTakes:** тёмный графитовый фон с
-  скан-лучом, крупные иконки 160 pt, окно 900×680 без прокрутки, двуязычная
-  инструкция (`УСТАНОВКА-INSTALL.html`) внутри образа. Компоновка и фон
-  идентичны DMG SteadyTakes/SteadyCard. Определение профилей, запись и
-  откат не менялись.
+  скан-лучом, рамки 168×168 вокруг иконок (подписи ниже линий), крупные иконки
+  160 pt, окно 900×680 без прокрутки, двуязычная инструкция
+  (`УСТАНОВКА-INSTALL.html`) внутри образа. Компоновка и фон как в DMG
+  SteadyTakes b234 / SteadyCard.
+- **Подпись Developer ID и нотаризация Apple:** приложение и образ DMG
+  подписаны и нотаризованы Apple; приложение внутри `SteadyColor.app.zip`
+  тоже нотаризовано и stapled.
+- **Простая инструкция установки:** перетащите приложение в «Программы» и
+  откройте его из «Программ» — готово.
+- Определение профилей, запись и откат не менялись.
 
 ### EN
 - **SteadyTakes-style installer/DMG:** dark graphite background with the
-  scan beam, large 160 pt icons, a 900×680 window with no scrolling, and a
-  bilingual instructions file (`УСТАНОВКА-INSTALL.html`) inside the image.
-  Layout and background match the SteadyTakes/SteadyCard DMG. Profile
-  detection, writing and undo are unchanged.
+  scan beam, 168×168 frames around the icons (labels sit below the lines),
+  large 160 pt icons, a 900×680 window with no scrolling, and a bilingual
+  instructions file (`УСТАНОВКА-INSTALL.html`) inside the image. Layout and
+  background match the SteadyTakes b234 / SteadyCard DMG.
+- **Developer ID signing and Apple notarization:** the app and the DMG are
+  signed and notarized by Apple; the app inside `SteadyColor.app.zip` is
+  notarized and stapled as well.
+- **Simple install guide:** drag the app to Applications and open it from
+  Applications — done.
+- Profile detection, writing and undo are unchanged.
 
 ## [1.0.0] — 2026-12-23
 

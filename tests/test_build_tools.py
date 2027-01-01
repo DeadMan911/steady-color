@@ -212,8 +212,9 @@ def test_notarize_accept_staples_and_validates(tmp_path: Path, monkeypatch: pyte
         return _cp(cmd)
 
     monkeypatch.setattr(apple_notarize, "_run", fake_run)
-    apple_notarize.notarize(dmg, "AC_NOTARY")
+    submission_id = apple_notarize.notarize(dmg, "AC_NOTARY")
 
+    assert submission_id == "11111111-2222-3333-4444-555555555555"
     assert calls[0] == [
         "xcrun",
         "notarytool",
@@ -225,6 +226,37 @@ def test_notarize_accept_staples_and_validates(tmp_path: Path, monkeypatch: pyte
     ]
     assert calls[1] == ["xcrun", "stapler", "staple", str(dmg.resolve())]
     assert calls[2] == ["xcrun", "stapler", "validate", str(dmg.resolve())]
+
+
+def test_notarize_app_zipped_then_stapled_validated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    app = tmp_path / "SteadyColor.app"
+    app.mkdir()
+    calls: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(cmd)
+        if cmd[0] == "ditto":
+            Path(cmd[-1]).write_bytes(b"zip")
+            return _cp(cmd)
+        if cmd[1:3] == ["notarytool", "submit"]:
+            return _cp(
+                cmd,
+                stdout=("id: 22222222-3333-4444-5555-666666666666\n  status: Accepted\n"),
+            )
+        if cmd[1:3] == ["stapler", "validate"]:
+            return _cp(cmd, stdout="The validate action worked!")
+        return _cp(cmd)
+
+    monkeypatch.setattr(apple_notarize, "_run", fake_run)
+    submission_id = apple_notarize.notarize_app(app, "AC_NOTARY")
+
+    assert submission_id == "22222222-3333-4444-5555-666666666666"
+    assert calls[0][:3] == ["ditto", "-c", "-k"]
+    assert calls[0][-1].endswith("/SteadyColor.app.zip")
+    assert calls[1][:3] == ["xcrun", "notarytool", "submit"]
+    assert calls[1][3] == calls[0][-1]
+    assert calls[2] == ["xcrun", "stapler", "staple", str(app.resolve())]
+    assert calls[3] == ["xcrun", "stapler", "validate", str(app.resolve())]
 
 
 def test_notarize_invalid_status_is_fail_closed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -341,6 +373,29 @@ def _fake_hdiutil_verify(monkeypatch: pytest.MonkeyPatch, rc: int = 0) -> list[l
 
     monkeypatch.setattr(build_dmg.subprocess, "run", fake_run)
     return calls
+
+
+def test_finalize_app_unsigned_and_skip_notarize(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    app = tmp_path / "SteadyColor.app"
+    app.mkdir()
+    assert build_dmg.finalize_app(app, None, {}) == (False, None)
+    monkeypatch.setattr(
+        apple_notarize, "profile_available", lambda _p: pytest.fail("unsigned must not probe profile")
+    )
+    monkeypatch.setattr(
+        apple_notarize, "notarize_app", lambda *_a, **_kw: pytest.fail("skip must not submit")
+    )
+    assert build_dmg.finalize_app(app, IDENTITY, {"STEADYCOLOR_SKIP_NOTARIZE": "1"}) == (False, None)
+
+
+def test_finalize_app_notarizes_and_staples(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    app = tmp_path / "SteadyColor.app"
+    app.mkdir()
+    seen: list[tuple[Path, str]] = []
+    monkeypatch.setattr(apple_notarize, "profile_available", lambda p: p == "AC_NOTARY")
+    monkeypatch.setattr(apple_notarize, "notarize_app", lambda p, prof: seen.append((p, prof)) or "sid-app")
+    assert build_dmg.finalize_app(app, IDENTITY, {}) == (True, "sid-app")
+    assert seen == [(app, "AC_NOTARY")]
 
 
 def test_finalize_dmg_unsigned_skips_sign(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -531,6 +586,9 @@ def test_main_fail_closed_when_notarization_fails(
     monkeypatch.setattr(apple_notarize, "find_identity", lambda: IDENTITY)
     signing: list[str] = []
     monkeypatch.setattr(apple_notarize, "sign_app", lambda _p, _i: signing.append("app"))
+    monkeypatch.setattr(
+        apple_notarize, "notarize_app", lambda _p, _prof: signing.append("app-notarized") or "app-sid"
+    )
     monkeypatch.setattr(apple_notarize, "sign_dmg", lambda _p, _i: signing.append("dmg"))
     monkeypatch.setattr(apple_notarize, "profile_available", lambda _p: True)
 
@@ -539,10 +597,38 @@ def test_main_fail_closed_when_notarization_fails(
 
     monkeypatch.setattr(apple_notarize, "notarize", fail)
     assert build_dmg.main([]) == 1
-    assert signing == ["app", "dmg"]
+    assert signing == ["app", "app-notarized", "dmg"]
     assert not (builds / "SteadyColor.app.dmg").exists()
     assert not (builds / "SHA256SUMS.txt").exists()
     assert "notarization failed for DMG" in capsys.readouterr().err
+
+
+def test_main_fail_closed_when_app_notarization_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    builds, _app = _prepare_main(tmp_path, monkeypatch)
+    for name in (
+        "STEADYCOLOR_APP_SIGN_IDENTITY",
+        "STEADYCOLOR_NOTARY_PROFILE",
+        "STEADYCOLOR_SKIP_SIGN",
+        "STEADYCOLOR_SKIP_NOTARIZE",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(apple_notarize, "find_identity", lambda: IDENTITY)
+    monkeypatch.setattr(apple_notarize, "sign_app", lambda _p, _i: None)
+    monkeypatch.setattr(apple_notarize, "profile_available", lambda _p: True)
+
+    def fail(_p: Path, _prof: str) -> None:
+        raise apple_notarize.SignError("notarization failed for app")
+
+    monkeypatch.setattr(apple_notarize, "notarize_app", fail)
+    monkeypatch.setattr(
+        apple_notarize, "sign_dmg", lambda *_a, **_kw: pytest.fail("DMG must not be signed after app failure")
+    )
+    assert build_dmg.main([]) == 1
+    assert not (builds / "SteadyColor.app.dmg").exists()
+    assert not (builds / "SHA256SUMS.txt").exists()
+    assert "notarization failed for app" in capsys.readouterr().err
 
 
 def test_main_skip_notarize_builds_signed_dmg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -554,6 +640,9 @@ def test_main_skip_notarize_builds_signed_dmg(tmp_path: Path, monkeypatch: pytes
     signing: list[str] = []
     monkeypatch.setattr(apple_notarize, "sign_app", lambda _p, _i: signing.append("app"))
     monkeypatch.setattr(apple_notarize, "sign_dmg", lambda _p, _i: signing.append("dmg"))
+    monkeypatch.setattr(
+        apple_notarize, "notarize_app", lambda *_a, **_kw: pytest.fail("must not contact Apple")
+    )
     monkeypatch.setattr(apple_notarize, "notarize", lambda *_a, **_kw: pytest.fail("must not contact Apple"))
     assert build_dmg.main([]) == 0
     assert signing == ["app", "dmg"]

@@ -16,6 +16,8 @@ Developer ID signing + notarization (standard Publisher/docs/MACOS-SIGNING-NOTAR
 - the .app is signed inside-out (every Mach-O, nested frameworks/bundles, outer
   bundle) with "Developer ID Application" + hardened runtime + secure timestamp,
   entitlements from ``tools/entitlements.plist``;
+- the signed .app is notarized (submitted zipped), stapled and validated, so the
+  copy inside the zip stays notarized;
 - ``hdiutil verify`` runs before signing; the DMG is signed with the same
   identity, submitted to ``xcrun notarytool submit --wait`` (must report
   ``status: Accepted``), stapled and validated (``stapler staple``/``validate``);
@@ -110,7 +112,21 @@ def finder_layout_script(disk_name: str) -> str:
     set position of item "{guide}" of container window to {{{gx}, {gy}}}
     update without registering applications
     delay 1
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set pathbar visible of container window to false
+    set the bounds of container window to {{{left}, {top}, {right}, {bottom}}}
+    delay 0.5
+    set {{leftEdge, topEdge, rightEdge, bottomEdge}} to bounds of container window
+    set barsVisible to (statusbar visible of container window) or ¬
+      (toolbar visible of container window) or (pathbar visible of container window)
     close
+    if barsVisible then
+      error "Finder kept the installer toolbar/status bar visible"
+    end if
+    if rightEdge - leftEdge is not {right - left} or bottomEdge - topEdge is not {bottom - top} then
+      error "Finder did not retain the installer window bounds"
+    end if
   end tell
 end tell
 """
@@ -151,6 +167,34 @@ def sign_app_if_identity(app: Path, env: Mapping[str, str]) -> str | None:
     return identity
 
 
+def finalize_app(app: Path, identity: str | None, env: Mapping[str, str]) -> tuple[bool, str | None]:
+    """Notarize + staple the signed .app (used for the zip) unless skipped.
+
+    Fail-closed: signing/notarization errors propagate. Returns ``(True, id)``
+    only when the app was notarized and stapled.
+    """
+    if identity is None:
+        return False, None
+    if env.get("STEADYCOLOR_SKIP_NOTARIZE", "0") == "1":
+        print(
+            "нотаризация приложения пропущена (STEADYCOLOR_SKIP_NOTARIZE=1): "
+            "приложение подписано, но не нотаризовано",
+            file=sys.stderr,
+        )
+        return False, None
+    profile = env.get("STEADYCOLOR_NOTARY_PROFILE") or DEFAULT_NOTARY_PROFILE
+    if not apple_notarize.profile_available(profile):
+        print(
+            f"warning: notary profile '{profile}' is not configured; app is signed but NOT notarized",
+            file=sys.stderr,
+        )
+        return False, None
+    print(f"нотаризация приложения (профиль: {profile})…")
+    submission_id = apple_notarize.notarize_app(app, profile)
+    print(f"приложение нотаризовано + stapled (submission id: {submission_id})")
+    return True, submission_id
+
+
 def finalize_dmg(dmg: Path, identity: str | None, env: Mapping[str, str]) -> bool:
     """Verify the DMG, sign it and (unless skipped) notarize + staple it.
 
@@ -184,7 +228,8 @@ def finalize_dmg(dmg: Path, identity: str | None, env: Mapping[str, str]) -> boo
         )
         return False
     print(f"нотаризация DMG (профиль: {profile})…")
-    apple_notarize.notarize(dmg, profile)
+    dmg_submission_id = apple_notarize.notarize(dmg, profile)
+    print(f"DMG нотаризован + stapled (submission id: {dmg_submission_id})")
     verify = subprocess.run(
         ["hdiutil", "verify", "-quiet", str(dmg)],
         capture_output=True,
@@ -213,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     env = dict(os.environ)
     try:
         identity = sign_app_if_identity(app, env)
+        app_notarized, _app_submission_id = finalize_app(app, identity, env)
     except (apple_notarize.SignError, subprocess.SubprocessError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -330,7 +376,11 @@ def main(argv: list[str] | None = None) -> int:
     (builds / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"готово: {dmg_out}")
     if notarized:
-        print("подпись: Developer ID, нотаризация: Accepted + stapled")
+        print(
+            "подпись: Developer ID, приложение: "
+            + ("нотаризовано + stapled" if app_notarized else "подписано без нотаризации")
+            + ", DMG: нотаризован + stapled"
+        )
     elif identity:
         print("подпись: Developer ID, нотаризация: НЕТ (локальная сборка)")
     else:
